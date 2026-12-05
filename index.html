@@ -9052,6 +9052,92 @@
       font-size: 8.5pt !important;
     }
   }
+
+  /* ---------- Vision Board Studio ---------- */
+  .vb-hero{
+    position:relative; overflow:hidden;
+    padding:20px 22px; margin-bottom:18px;
+    border:1.5px solid var(--line-strong); border-radius:6px;
+    background:linear-gradient(135deg, var(--paper-raised) 0%, var(--paper) 100%);
+    display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;
+  }
+  .vb-hero-kicker{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; font-weight:700;
+    letter-spacing:0.12em; text-transform:uppercase; color:var(--teal); margin-bottom:4px;
+  }
+  .vb-hero-title{
+    font-family:'Source Serif 4', serif; font-size:26px; font-weight:700;
+    color:var(--ink); margin:0 0 6px 0; line-height:1.2;
+  }
+  .vb-hero-mantra{
+    font-size:14.5px; color:var(--ink-soft); font-style:italic; line-height:1.5; max-width:720px;
+  }
+  .vb-pill-row{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
+  .vb-master-banner{
+    padding:10px 14px; margin-bottom:14px;
+    border:1px solid var(--line-strong); border-left:4px solid var(--teal);
+    border-radius:4px; background:var(--paper-raised);
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+    cursor:pointer; transition:border-color .15s, transform .12s;
+  }
+  .vb-master-banner:hover{border-color:var(--teal);}
+  .vb-master-left{display:flex; align-items:center; gap:11px; min-width:0; flex:1;}
+  .vb-master-thumb{
+    width:44px; height:44px; border-radius:4px; object-fit:cover;
+    border:1px solid var(--line-strong); flex-shrink:0;
+  }
+  .vb-targets-grid{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+    gap:10px; margin-bottom:18px;
+  }
+  .vb-target-tile{
+    padding:10px 12px; border:1px solid var(--line-strong); border-radius:4px;
+    background:var(--paper-raised); cursor:pointer; transition:border-color .15s;
+  }
+  .vb-target-tile:hover{border-color:var(--teal);}
+  .vb-grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+    gap:14px; align-items:start;
+  }
+  .vb-card{
+    border:1px solid var(--line-strong); border-radius:6px;
+    background:var(--paper-raised); overflow:hidden;
+    display:flex; flex-direction:column; transition:transform .15s, border-color .15s;
+  }
+  .vb-card:hover{transform:translateY(-2px); border-color:var(--teal);}
+  .vb-card.is-pinned{border-color:var(--amber); box-shadow:0 2px 10px rgba(201,138,44,0.12);}
+  .vb-card-img-wrap{
+    position:relative; width:100%; background:var(--paper);
+    border-bottom:1px solid var(--line); cursor:zoom-in; overflow:hidden;
+  }
+  .vb-card-img{
+    width:100%; max-height:220px; object-fit:cover; display:block;
+  }
+  .vb-card-body{padding:12px 14px; display:flex; flex-direction:column; gap:6px; flex:1;}
+  .vb-card-top{display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;}
+  .vb-card-title{
+    font-family:'Source Serif 4', serif; font-size:16px; font-weight:700;
+    color:var(--ink); line-height:1.3;
+  }
+  .vb-card-caption{
+    font-size:13px; color:var(--ink-soft); line-height:1.5; white-space:pre-wrap; word-break:break-word;
+  }
+  .vb-card-foot{
+    display:flex; justify-content:space-between; align-items:center; gap:6px;
+    padding:8px 12px; border-top:1px solid var(--line); background:var(--paper);
+  }
+  .vb-lightbox-img{
+    max-width:100%; max-height:74vh; object-fit:contain; border-radius:4px; display:block; margin:0 auto;
+  }
+  @media (max-width: 640px){
+    .vb-hero{padding:14px;}
+    .vb-hero-title{font-size:21px;}
+    .vb-targets-grid{grid-template-columns:repeat(2, 1fr); gap:8px;}
+    .vb-card-foot .btn{min-height:36px; padding:4px 10px;}
+  }
+  @media print{
+    .vb-no-print{display:none !important;}
+  }
 </style>
 
 
@@ -11390,7 +11476,19 @@ const DEFAULT_SETTINGS = {
 
   pastMarksAttempt: "",
   targetMarks: null,
-  targetPermExempt: false
+  targetPermExempt: false,
+  visionBoard: {
+    headline: "",
+    mantra: "",
+    targetRank: "",
+    targetScore: "",
+    showOnMaster: true,
+    showInZen: true,
+    paperTargets: {},
+    cards: [],
+    deletedCardIds: {},
+    updatedAt: 0
+  }
 
 
 
@@ -13790,6 +13888,3750 @@ let STATE = { subjects: {}, tests: [], mistakes: [], log: [], bestStreak: 0, set
 
 
 
+let pythonBackendActive = false;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+let pythonDataFilePath = '';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const API_BASE = (typeof location !== 'undefined' && location.protocol === 'file:') ? 'http://127.0.0.1:8765' : '';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+let pendingWriteQueue = [];
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+try {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  const q = localStorage.getItem('calf:pending_sync');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  if(q) pendingWriteQueue = JSON.parse(q) || [];
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+} catch(_) {}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function savePendingQueue(){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  try { localStorage.setItem('calf:pending_sync', JSON.stringify(pendingWriteQueue)); } catch(_) {}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+async function flushPendingQueue(){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  if(!pendingWriteQueue.length) return;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  const items = [...pendingWriteQueue];
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  let flushedCount = 0;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  for(let i = 0; i < items.length; i++){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    const item = items[i];
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    try {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const res = await fetch(API_BASE + '/api/set', {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        method: 'POST',
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        cache: 'no-store',
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        headers: { 'Content-Type': 'application/json' },
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        body: JSON.stringify({ key: item.key, value: item.value })
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      if(res.ok){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        const json = await res.json();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        if(json && json.success){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          pendingWriteQueue = pendingWriteQueue.filter(x => x.key !== item.key || x.timestamp > item.timestamp);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          savePendingQueue();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          flushedCount++;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    } catch(e) {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      break;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  if(flushedCount > 0){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    refreshBackendBadge();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    if(pendingWriteQueue.length === 0){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      flashSaveBadge('✅ Synced all offline changes to disk (ca_tracker_data.json)');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+async function checkPythonBackend(){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  try{
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    const res = await fetch(API_BASE + '/api/status', { cache: 'no-store' });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    if(res.ok){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const data = await res.json();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      if(data && data.status === 'ok'){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        const wasInactive = !pythonBackendActive;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        pythonBackendActive = true;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        pythonDataFilePath = data.data_file || '';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        refreshBackendBadge();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        if(wasInactive || pendingWriteQueue.length > 0){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          await flushPendingQueue();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        return true;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  }catch(_){}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  pythonBackendActive = false;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  refreshBackendBadge();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  return false;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+checkPythonBackend();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+if(typeof setInterval !== 'undefined'){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  setInterval(checkPythonBackend, 4000);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function refreshBackendBadge(){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  if(typeof document === 'undefined') return;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  const elBadge = document.getElementById('sidebar-disk-status');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  if(!elBadge) return;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  const dot = elBadge.querySelector('span');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  if(pythonBackendActive){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    elBadge.style.color = '#7ee787';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    if(dot) dot.style.background = '#7ee787';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    const textNode = elBadge.lastChild;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    if(textNode && textNode !== dot){ textNode.textContent = ' Disk: ca_tracker_data.json'; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    elBadge.title = 'Auto-saving permanently to ca_tracker_data.json on disk (Connected)';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  } else {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    elBadge.style.color = '#eab308';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    if(dot) dot.style.background = '#eab308';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    const pendingText = pendingWriteQueue.length ? ` Offline (${pendingWriteQueue.length} pending)` : ' Offline (Click to retry)';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    const textNode = elBadge.lastChild;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    if(textNode && textNode !== dot){ textNode.textContent = pendingText; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    elBadge.title = 'Python disk server is offline. Click to retry connection.';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+let saveBadgeTimeout = null;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function flashSaveBadge(msg){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  if(typeof document === 'undefined') return;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  let b = document.getElementById('disk-save-badge');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  if(!b){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    b = document.createElement('div');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    b.id = 'disk-save-badge';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    b.style.cssText = 'position:fixed; top:14px; right:18px; background:#2e6f62; color:#fff; padding:6px 14px; border-radius:18px; font-size:11.5px; font-weight:600; font-family:"IBM Plex Mono",monospace; box-shadow:0 4px 14px rgba(0,0,0,0.28); z-index:99999; pointer-events:none; transition:opacity .25s, transform .25s; opacity:0; transform:translateY(-6px); border:1px solid rgba(255,255,255,0.2);';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    document.body.appendChild(b);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  b.innerHTML = msg || '💾 Saved to disk (ca_tracker_data.json)';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  b.style.opacity = '1';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  b.style.transform = 'translateY(0)';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  if(saveBadgeTimeout) clearTimeout(saveBadgeTimeout);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  saveBadgeTimeout = setTimeout(()=>{
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    if(b){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      b.style.opacity = '0';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      b.style.transform = 'translateY(-6px)';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  }, 1800);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function safeParseJson(val, fallback){
 
 
@@ -14430,1894 +18272,6 @@ function safeParseJson(val, fallback){
 
 
 
-const API_BASE = 'http://127.0.0.1:8765';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-let pythonBackendActive = false;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-let pendingWriteQueue = [];
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-try {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  const q = localStorage.getItem('calf:pending_sync');
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  if(q) pendingWriteQueue = JSON.parse(q) || [];
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-} catch(_) {}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-function savePendingQueue(){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  try { localStorage.setItem('calf:pending_sync', JSON.stringify(pendingWriteQueue)); } catch(_) {}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-async function flushPendingQueue(){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  if(!pendingWriteQueue.length) return;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  const items = [...pendingWriteQueue];
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  for(let i = 0; i < items.length; i++){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    const item = items[i];
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    try {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      const res = await fetch(API_BASE + '/api/set', {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        method: 'POST',
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        cache: 'no-store',
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        headers: { 'Content-Type': 'application/json' },
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        body: JSON.stringify({ key: item.key, value: item.value })
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      if(res.ok){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        const json = await res.json();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        if(json && json.success){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-          pendingWriteQueue = pendingWriteQueue.filter(x => x.key !== item.key || x.timestamp > item.timestamp);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-          savePendingQueue();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    } catch(e) { break; }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-async function checkPythonBackend(){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  try{
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    const res = await fetch(API_BASE + '/api/status', { cache: 'no-store' });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    if(res.ok){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      const data = await res.json();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      if(data && data.status === 'ok'){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        const wasInactive = !pythonBackendActive;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        pythonBackendActive = true;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        if(wasInactive || pendingWriteQueue.length > 0){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-          flushPendingQueue();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        return true;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  }catch(_){}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  pythonBackendActive = false;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  return false;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-checkPythonBackend();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-if(typeof setInterval !== 'undefined'){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  setInterval(checkPythonBackend, 5000);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const store = {
 
 
@@ -16351,6 +18305,38 @@ const store = {
 
 
   async get(k){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // 1. Try local Python disk backend
 
 
 
@@ -16511,6 +18497,38 @@ const store = {
 
 
         pythonBackendActive = true;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        refreshBackendBadge();
 
 
 
@@ -16926,7 +18944,103 @@ const store = {
 
 
 
-    }catch(e){ pythonBackendActive = false; }
+    }catch(e){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      pythonBackendActive = false;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      refreshBackendBadge();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    }
 
 
 
@@ -16990,7 +19104,135 @@ const store = {
 
 
 
-    try{ const v = localStorage.getItem('calf:'+k); return v === null ? null : {value:v}; }catch(e){ return null; }
+    // 2. Fallback to localStorage ONLY if Python backend is offline / not running
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    try{
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const v = localStorage.getItem('calf:'+k);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      return v === null ? null : {value:v};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    }catch(e){ return null; }
 
 
 
@@ -17086,6 +19328,70 @@ const store = {
 
 
 
+    let savedToDisk = false;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Always mirror immediately into localStorage as an offline safety net
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     try{ localStorage.setItem('calf:'+k, v); }catch(e){}
     if(typeof fbNotifyLocalWrite === 'function') fbNotifyLocalWrite(k, v);
 
@@ -17119,7 +19425,39 @@ const store = {
 
 
 
-    let savedToDisk = false;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // 1. Write to local Python disk backend
 
 
 
@@ -17599,6 +19937,70 @@ const store = {
 
 
 
+          refreshBackendBadge();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          flashSaveBadge('💾 Saved to disk (ca_tracker_data.json)');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         }
 
 
@@ -17663,7 +20065,135 @@ const store = {
 
 
 
-    }catch(e){ pythonBackendActive = false; }
+    }catch(e){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      pythonBackendActive = false;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      refreshBackendBadge();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      console.warn('Python disk backend not reachable, queued in offline buffer:', e);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    }
 
 
 
@@ -17728,6 +20258,38 @@ const store = {
 
 
     if(!savedToDisk){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      // Queue in persistent offline buffer for automatic flush upon reconnect
 
 
 
@@ -17824,6 +20386,70 @@ const store = {
 
 
       savePendingQueue();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      refreshBackendBadge();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      flashSaveBadge('⚠️ Saved locally · Auto-syncing to disk once connected');
 
 
 
@@ -46177,710 +48803,6 @@ const MAX_UNDO_HISTORY = 40;
 
 
 
-let saveBadgeTimeout = null;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-function flashSaveBadge(msg){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  if(typeof document === 'undefined') return;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  let b = document.getElementById('disk-save-badge');
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  if(!b){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    b = document.createElement('div');
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    b.id = 'disk-save-badge';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    b.style.cssText = 'position:fixed; top:14px; right:18px; background:#2e6f62; color:#fff; padding:6px 14px; border-radius:18px; font-size:11.5px; font-weight:600; font-family:"IBM Plex Mono",monospace; box-shadow:0 4px 14px rgba(0,0,0,0.28); z-index:99999; pointer-events:none; transition:opacity .25s, transform .25s; opacity:0; transform:translateY(-6px); border:1px solid rgba(255,255,255,0.2);';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    document.body.appendChild(b);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  b.innerHTML = msg || '💾 Saved';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  b.style.opacity = '1';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  b.style.transform = 'translateY(0)';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  if(saveBadgeTimeout) clearTimeout(saveBadgeTimeout);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  saveBadgeTimeout = setTimeout(()=>{
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    if(b){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      b.style.opacity = '0';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      b.style.transform = 'translateY(-6px)';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  }, 1600);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 let toastTimeout = null;
 
 
@@ -65759,6 +67681,7 @@ function getMobilePageTitle(){
   const titles = {
     master: 'Master Dashboard',
     planner: 'Exam Planner',
+    vision: 'Vision Board',
     log: 'Study Log & Timer',
     tests: 'Tests & Mocks',
     mistakes: 'Mistake Log',
@@ -67487,9 +69410,26 @@ function buildSidebar(){
     el('div', {class:'stamp'}, 'CA · FINAL'),
     el('h1', {}, 'Study Ledger'),
     el('div', {class:'who'}, STATE.settings.name || 'Add your name in Settings'),
+    el('div', {
+      id: 'sidebar-disk-status',
+      style:'margin-top:6px; font-size:11px; color:'+(pythonBackendActive?'#7ee787':'#eab308')+'; font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer;',
+      title: pythonBackendActive ? 'Auto-saving permanently to ca_tracker_data.json on disk (Connected)' : 'Python disk server is offline. Click to retry connection.',
+      onclick: async () => {
+        flashSaveBadge('🔄 Checking connection to Python server...');
+        const ok = await checkPythonBackend();
+        if(ok){
+          flashSaveBadge('✅ Connected to disk (ca_tracker_data.json)!');
+        } else {
+          flashSaveBadge('⚠️ Server offline. Please run Launch_CA_Ledger_Silent.vbs');
+        }
+      }
+    }, [
+      el('span', {style:'display:inline-block; width:7px; height:7px; border-radius:50%; background:'+(pythonBackendActive?'#7ee787':'#eab308')+';'}),
+      pythonBackendActive ? 'Disk: ca_tracker_data.json' : (pendingWriteQueue.length ? `Offline (${pendingWriteQueue.length} pending)` : 'Offline (Click to retry)')
+    ]),
     fbGetConfig() ? el('div', {
       id: 'sidebar-cloud-status',
-      style:'margin-top:6px; font-size:11px; color:#94a3b8; font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer;',
+      style:'margin-top:4px; font-size:11px; color:#94a3b8; font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer;',
       onclick: () => { settingsActiveTab = 'backup'; navTo('settings'); }
     }, 'Cloud Sync') : null
   ]));
@@ -67552,6 +69492,7 @@ function buildSidebar(){
   }
   sb.appendChild(el('div', {class:'nav-group'}, [
     el('div', {class:'nav-label'}, 'ANALYTICS & REVISIONS'),
+    navItem('vision', '✨ Vision Board'),
     navItem('time', '⏱️ Chapter Time Tracker'),
     navItem('weak', '⚠ Weak Chapters'),
     stagesNavEl
@@ -67979,6 +69920,7 @@ function openQuickJumpModal(){
   const pageTargets = [
     { kind:'page', label:'🏠 Master Dashboard', sub:'Overview & Readiness', run:()=>navTo('master') },
     { kind:'page', label:'📋 Exam Planner', sub:'Daily Hit List & Monthly Roadmap', run:()=>navTo('planner') },
+    { kind:'page', label:'✨ Vision Board', sub:'CA Goal, Visual Pins, Affirmations & Mantra', run:()=>navTo('vision') },
     { kind:'page', label:'📅 Study Log & Watch', sub:'Live Stopwatch & Session History', run:()=>navTo('log') },
     { kind:'page', label:'🎯 Tests & Mocks', sub:'Test Log, Coverage & Trends', run:()=>navTo('tests') },
     { kind:'page', label:'🏆 Target Score & Exemption Simulator', sub:'Group 150/300 & Both-Groups Set-Off Planner', run:()=>{ testSubTab = 'simulator'; navTo('tests'); } },
@@ -68151,6 +70093,7 @@ function buildPage(){
 
 
   if(currentPage === 'planner') return pagePlanner();
+  if(currentPage === 'vision') return pageVision();
 
 
 
@@ -151774,6 +153717,9 @@ function pageMaster(){
     headRight
   ]));
 
+  const vbBanner = typeof renderMasterVisionBanner === 'function' ? renderMasterVisionBanner() : null;
+  if(vbBanner) wrap.appendChild(vbBanner);
+
   // Compute Sprint Pace Telemetry (matching planStrip formulas exactly)
   let totalStageUnits = 0, doneStageUnits = 0;
   activeSubjs.forEach(sub => {
@@ -151889,10 +153835,14 @@ function pageMaster(){
   ]);
   wrap.appendChild(subjSectionHead);
 
-  // Compute logged hours per subject cleanly from STATE.log
+  // Compute logged hours per subject from Chapter Time Tracker (stage hours across chapters)
   const hoursBySubj = {};
-  (STATE.log || []).forEach(e => {
-    if(e && e.subject) hoursBySubj[e.subject] = (hoursBySubj[e.subject] || 0) + (parseFloat(e.hours) || 0);
+  activeSubjs.forEach(s => {
+    let total = 0;
+    (STATE.subjects[s] || []).forEach(ch => {
+      total += (getChapterTotalTime(ch, s).sum || 0);
+    });
+    hoursBySubj[s] = Math.round(total * 100) / 100;
   });
 
   if(masterSubjectViewMode === 'cards'){
@@ -206748,6 +208698,13 @@ function renderZenContent(){
 
 
   ]);
+  try{
+    const vbZ = getVisionBoard();
+    if(vbZ.showInZen !== false){
+      const zLine = vbZ.mantra || vbZ.headline || vbZ.targetRank;
+      if(zLine) centerCol.appendChild(el('div', {style:'margin-top:16px; max-width:540px; text-align:center; font-size:13.5px; color:#cbd5e1; font-style:italic; opacity:0.85; padding:0 16px;'}, '✨ ' + zLine));
+    }
+  }catch(_){}
 
 
 
@@ -229294,6 +231251,486 @@ function pageSettings(){
 
 
 
+  // Python Desktop Storage Status
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  if(pythonBackendActive){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    paneBackup.appendChild(el('div', {class:'section-title'}, ['Permanent Python Local Disk Storage', el('div',{class:'rule'})]));
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    const pyCard = el('div', {class:'card', style:'padding:16px 20px; margin-bottom:20px; border-left:4px solid var(--teal);'});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    pyCard.appendChild(el('div', {style:'display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;'}, [
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      el('div', {}, [
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        el('div', {style:'font-weight:600; font-size:14px; color:var(--teal);'}, '🛡️ Python Disk Engine Active: 100% Protected'),
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        el('div', {style:'font-size:12.5px; margin-top:3px;'}, 'Your progress is stored in a permanent file on your laptop hard drive. Clearing browser cache will never touch this data.'),
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        el('div', {class:'footnote', style:'margin-top:4px; font-family:"IBM Plex Mono",monospace;'}, pythonDataFilePath ? ('File: ' + pythonDataFilePath) : 'Saved to: ca_tracker_data.json')
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ]),
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      el('div', {class:'badge green', style:'padding:6px 12px; font-size:12px; font-weight:600;'}, 'Immune to Cache Clear ✅')
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    ]));
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    paneBackup.appendChild(pyCard);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   paneBackup.appendChild(el('div', {class:'section-title'}, ['Mobile App & Offline Mode', el('div',{class:'rule'})]));
 
 
@@ -234424,9 +236861,12 @@ function fbMergeSettings(localObj, remoteObj, remoteIsCleanDirect){
   if(remoteIsCleanDirect){
     const merged = Object.assign({}, DEFAULT_SETTINGS, r);
     if(l.gdriveClientId && !merged.gdriveClientId) merged.gdriveClientId = l.gdriveClientId;
+    merged.visionBoard = fbMergeVisionBoard(l.visionBoard, r.visionBoard, true);
     return merged;
   }
-  return Object.assign({}, DEFAULT_SETTINGS, r, l);
+  const merged = Object.assign({}, DEFAULT_SETTINGS, r, l);
+  merged.visionBoard = fbMergeVisionBoard(l.visionBoard, r.visionBoard, false);
+  return merged;
 }
 
 function fbMergeBestStreak(localVal, remoteVal){
@@ -243462,7 +245902,7 @@ if (typeof window !== 'undefined') {
 
 
 
-  if ('serviceWorker' in navigator) {
+  // Python Desktop App: Unregister any service workers and clear browser caches to guarantee real-time disk persistence
 
 
 
@@ -243494,7 +245934,7 @@ if (typeof window !== 'undefined') {
 
 
 
-    window.addEventListener('load', () => {
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
 
 
 
@@ -243526,7 +245966,7 @@ if (typeof window !== 'undefined') {
 
 
 
-      navigator.serviceWorker.register('./sw.js').then(reg => {
+    navigator.serviceWorker.getRegistrations().then(regs => {
 
 
 
@@ -243558,7 +245998,7 @@ if (typeof window !== 'undefined') {
 
 
 
-        console.log('CA Final Ledger PWA Service Worker active:', reg.scope);
+      for (const reg of regs) { reg.unregister(); }
 
 
 
@@ -243590,7 +246030,7 @@ if (typeof window !== 'undefined') {
 
 
 
-      }).catch(err => {
+    });
 
 
 
@@ -243622,7 +246062,7 @@ if (typeof window !== 'undefined') {
 
 
 
-        console.log('Service Worker registration skipped:', err);
+  }
 
 
 
@@ -243654,7 +246094,71 @@ if (typeof window !== 'undefined') {
 
 
 
-      });
+  if (typeof window !== 'undefined' && 'caches' in window) {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    caches.keys().then(keys => {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      for (const k of keys) { caches.delete(k); }
 
 
 
@@ -245222,6 +247726,774 @@ function promptPwaInstall() {
 
 
 
+// ---------- Python Desktop Lifecycle & Heartbeat ----------
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function initServerHeartbeat(){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  if(typeof window === 'undefined') return;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  function beat(){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    fetch(API_BASE + '/api/heartbeat', { cache: 'no-store' }).catch(()=>{});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  beat();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  setInterval(beat, 10000);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  document.addEventListener('visibilitychange', () => {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    if(document.visibilityState === 'visible') beat();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  window.addEventListener('beforeunload', () => {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    try{
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      if(navigator.sendBeacon){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        navigator.sendBeacon('/api/closing');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      } else {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        fetch('/api/closing', { method: 'POST', keepalive: true }).catch(()=>{});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    }catch(_) {}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 let _mobileSwipeBound = false;
 function initMobileSwipeGestures(){
   if(_mobileSwipeBound || typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
@@ -245249,6 +248521,594 @@ function initMobileSwipeGestures(){
       render();
     }
   }, {passive:true});
+}
+
+
+// ==========================================
+// ---------- VISION BOARD STUDIO ----------
+// ==========================================
+let visionFilterKind = 'all'; // 'all' | 'image' | 'goal' | 'quote'
+
+function getVisionBoard(){
+  if(!STATE.settings || typeof STATE.settings !== 'object'){
+    STATE.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  }
+  const def = DEFAULT_SETTINGS.visionBoard;
+  const cur = (STATE.settings.visionBoard && typeof STATE.settings.visionBoard === 'object')
+    ? STATE.settings.visionBoard
+    : {};
+  const vb = {
+    headline: typeof cur.headline === 'string' ? cur.headline : def.headline,
+    mantra: typeof cur.mantra === 'string' ? cur.mantra : def.mantra,
+    targetRank: typeof cur.targetRank === 'string' ? cur.targetRank : def.targetRank,
+    targetScore: typeof cur.targetScore === 'string' ? cur.targetScore : def.targetScore,
+    showOnMaster: cur.showOnMaster !== undefined ? !!cur.showOnMaster : true,
+    showInZen: cur.showInZen !== undefined ? !!cur.showInZen : true,
+    paperTargets: (cur.paperTargets && typeof cur.paperTargets === 'object') ? Object.assign({}, cur.paperTargets) : {},
+    cards: Array.isArray(cur.cards) ? cur.cards.filter(c => c && typeof c === 'object') : [],
+    deletedCardIds: (cur.deletedCardIds && typeof cur.deletedCardIds === 'object') ? Object.assign({}, cur.deletedCardIds) : {},
+    updatedAt: Number(cur.updatedAt || 0)
+  };
+  STATE.settings.visionBoard = vb;
+  return vb;
+}
+
+function saveVisionBoard(vb){
+  vb.updatedAt = Date.now();
+  STATE.settings.visionBoard = vb;
+  saveSettings();
+}
+
+function fbMergeVisionBoard(localVb, remoteVb, remoteIsCleanDirect){
+  const l = (localVb && typeof localVb === 'object') ? localVb : {};
+  const r = (remoteVb && typeof remoteVb === 'object') ? remoteVb : {};
+  if(remoteIsCleanDirect && r && (r.updatedAt || (Array.isArray(r.cards) && r.cards.length))){
+    return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_SETTINGS.visionBoard)), r);
+  }
+  const lTs = Number(l.updatedAt || 0);
+  const rTs = Number(r.updatedAt || 0);
+  const primary = rTs > lTs ? r : l;
+  const secondary = rTs > lTs ? l : r;
+  const delMap = Object.assign({}, secondary.deletedCardIds || {}, primary.deletedCardIds || {});
+  const cardMap = new Map();
+  const ingest = (arr) => {
+    if(!Array.isArray(arr)) return;
+    arr.forEach(c => {
+      if(!c || !c.id) return;
+      const cid = String(c.id);
+      const delTs = Number(delMap[cid] || 0);
+      const cTs = Number(c.updatedAt || 0);
+      if(delTs && delTs >= cTs) return;
+      const prev = cardMap.get(cid);
+      if(!prev || cTs >= Number(prev.updatedAt || 0)){
+        cardMap.set(cid, c);
+      }
+    });
+  };
+  ingest(secondary.cards);
+  ingest(primary.cards);
+  const mergedPaperTargets = Object.assign({}, secondary.paperTargets || {}, primary.paperTargets || {});
+  return {
+    headline: primary.headline || secondary.headline || '',
+    mantra: primary.mantra || secondary.mantra || '',
+    targetRank: primary.targetRank || secondary.targetRank || '',
+    targetScore: primary.targetScore || secondary.targetScore || '',
+    showOnMaster: primary.showOnMaster !== undefined ? !!primary.showOnMaster : true,
+    showInZen: primary.showInZen !== undefined ? !!primary.showInZen : true,
+    paperTargets: mergedPaperTargets,
+    cards: Array.from(cardMap.values()).sort((a,b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || Number(b.updatedAt || 0) - Number(a.updatedAt || 0)),
+    deletedCardIds: delMap,
+    updatedAt: Math.max(lTs, rTs)
+  };
+}
+
+function getVisionImageBudgetBytes(vb){
+  let total = 0;
+  (vb && vb.cards || []).forEach(c => {
+    if(c && typeof c.imageData === 'string' && c.imageData.startsWith('data:')){
+      total += c.imageData.length;
+    }
+  });
+  return total;
+}
+
+function compressVisionImage(file){
+  return new Promise((resolve, reject) => {
+    if(!file) return reject(new Error('No file selected'));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image file'));
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Unsupported image format'));
+      img.onload = () => {
+        try{
+          const maxDim = 720;
+          let w = img.naturalWidth || img.width || 600;
+          let h = img.naturalHeight || img.height || 400;
+          if(w > maxDim || h > maxDim){
+            if(w >= h){ h = Math.round(h * (maxDim / w)); w = maxDim; }
+            else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, w);
+          canvas.height = Math.max(1, h);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          let dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          if(dataUrl.length > 135000){
+            dataUrl = canvas.toDataURL('image/jpeg', 0.58);
+          }
+          if(dataUrl.length > 160000){
+            const smallCanvas = document.createElement('canvas');
+            smallCanvas.width = Math.max(1, Math.round(w * 0.7));
+            smallCanvas.height = Math.max(1, Math.round(h * 0.7));
+            smallCanvas.getContext('2d').drawImage(img, 0, 0, smallCanvas.width, smallCanvas.height);
+            dataUrl = smallCanvas.toDataURL('image/jpeg', 0.56);
+          }
+          resolve(dataUrl);
+        }catch(err){
+          reject(err);
+        }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function openVisionProfileModal(){
+  const vb = getVisionBoard();
+  const overlay = el('div', {class:'modal-overlay', onclick:(e)=>{ if(e.target===overlay) closeModal(); }});
+  const box = el('div', {class:'modal-box', style:'max-width:560px;'});
+  const head = el('div', {class:'modal-head'}, [
+    el('h3', {}, '✨ Edit CA Vision & North Star'),
+    el('button', {class:'modal-close', onclick:closeModal}, '✕')
+  ]);
+  box.appendChild(head);
+
+  const st = STATE.settings || {};
+  const defaultHeadline = st.name ? ('CA ' + st.name) : 'CA Final · Qualified Chartered Accountant';
+  const body = el('div', {class:'modal-body'});
+  const hlInp = el('input', {type:'text', value: vb.headline || defaultHeadline, placeholder:'e.g. CA Chirag Lohiya · May 2027 AIR'});
+  const rankInp = el('input', {type:'text', value: vb.targetRank || '', placeholder:'e.g. All India Rank 15 / Exemption All Papers'});
+  const scoreInp = el('input', {type:'text', value: vb.targetScore || '', placeholder:'e.g. 420+ / 600 · Clear Both Groups First Attempt'});
+  const mantraInp = el('textarea', {style:'min-height:72px;', placeholder:'Your daily anchor quote or Why I Started statement...'}, '');
+  mantraInp.value = vb.mantra || '';
+
+  const showMasterChk = el('input', {type:'checkbox', checked: vb.showOnMaster !== false});
+  const showZenChk = el('input', {type:'checkbox', checked: vb.showInZen !== false});
+
+  body.appendChild(el('div', {class:'form-grid', style:'grid-template-columns:1fr;'}, [
+    el('div', {class:'form-group'}, [el('label', {}, 'CA Identity / Headline'), hlInp]),
+    el('div', {class:'form-group'}, [el('label', {}, 'Target Rank / Attempt Goal'), rankInp]),
+    el('div', {class:'form-group'}, [el('label', {}, 'Target Aggregate / Score Vision'), scoreInp]),
+    el('div', {class:'form-group'}, [el('label', {}, 'North Star Mantra / Why I Started'), mantraInp]),
+    el('label', {style:'display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;'}, [
+      showMasterChk, el('span', {}, 'Pin Vision banner on Master Dashboard')
+    ]),
+    el('label', {style:'display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;'}, [
+      showZenChk, el('span', {}, 'Show quiet Vision anchor inside Fullscreen Zen Mode')
+    ])
+  ]));
+  box.appendChild(body);
+
+  const foot = el('div', {class:'modal-foot'}, [
+    el('button', {class:'btn ghost-ink', onclick:closeModal}, 'Cancel'),
+    el('button', {class:'btn', onclick:()=>{
+      vb.headline = hlInp.value.trim();
+      vb.targetRank = rankInp.value.trim();
+      vb.targetScore = scoreInp.value.trim();
+      vb.mantra = mantraInp.value.trim();
+      vb.showOnMaster = !!showMasterChk.checked;
+      vb.showInZen = !!showZenChk.checked;
+      saveVisionBoard(vb);
+      closeModal();
+      render();
+      flashSaveBadge('✨ Vision Goal Saved');
+    }}, 'Save Vision')
+  ]);
+  box.appendChild(foot);
+  overlay.appendChild(box);
+  openModal(overlay);
+}
+
+function openVisionLightboxModal(card){
+  const overlay = el('div', {class:'modal-overlay', onclick:(e)=>{ if(e.target===overlay) closeModal(); }});
+  const box = el('div', {class:'modal-box', style:'max-width:780px;'});
+  box.appendChild(el('div', {class:'modal-head'}, [
+    el('h3', {}, card.title || 'Vision Card'),
+    el('button', {class:'modal-close', onclick:closeModal}, '✕')
+  ]));
+  const body = el('div', {class:'modal-body', style:'text-align:center;'});
+  if(card.imageData) body.appendChild(el('img', {src:card.imageData, class:'vb-lightbox-img', alt:card.title || 'Vision'}));
+  if(card.caption) body.appendChild(el('div', {style:'margin-top:12px; font-size:14px; color:var(--ink-soft); line-height:1.5; text-align:left; white-space:pre-wrap;'}, card.caption));
+  box.appendChild(body);
+  box.appendChild(el('div', {class:'modal-foot'}, [
+    el('button', {class:'btn', onclick:closeModal}, 'Close')
+  ]));
+  overlay.appendChild(box);
+  openModal(overlay);
+}
+
+function openVisionCardModal(existingCard){
+  const vb = getVisionBoard();
+  const isEdit = !!(existingCard && existingCard.id);
+  const overlay = el('div', {class:'modal-overlay', onclick:(e)=>{ if(e.target===overlay) closeModal(); }});
+  const box = el('div', {class:'modal-box', style:'max-width:580px;'});
+  box.appendChild(el('div', {class:'modal-head'}, [
+    el('h3', {}, isEdit ? '✎ Edit Vision Card' : '➕ Add Vision Card / Photo'),
+    el('button', {class:'modal-close', onclick:closeModal}, '✕')
+  ]));
+
+  const body = el('div', {class:'modal-body'});
+  const kindSel = el('select', {}, [
+    el('option', {value:'image', selected: (existingCard ? existingCard.kind === 'image' : true)}, '📸 Photo / Visual Dream'),
+    el('option', {value:'goal', selected: existingCard && existingCard.kind === 'goal'}, '🎯 Milestone / Goal'),
+    el('option', {value:'quote', selected: existingCard && existingCard.kind === 'quote'}, '💬 Affirmation / Why I Started')
+  ]);
+  const titleInp = el('input', {type:'text', value: (existingCard && existingCard.title) || '', placeholder:'e.g. Convocation Day / CA Prefix / Parents Pride'});
+  const captionInp = el('textarea', {style:'min-height:80px;', placeholder:'Write what this means to you, your target date, or personal reminder...'}, '');
+  captionInp.value = (existingCard && existingCard.caption) || '';
+  const pinnedChk = el('input', {type:'checkbox', checked: !!(existingCard && existingCard.pinned)});
+
+  let currentImgData = (existingCard && existingCard.imageData) || '';
+  const imgStatusEl = el('div', {style:'font-size:11.5px; color:var(--ink-soft); margin-top:4px;'},
+    currentImgData ? (currentImgData.startsWith('data:') ? ('✓ Embedded offline photo (~' + Math.round(currentImgData.length / 1024) + ' KB)') : '✓ Linked image URL') : 'Optional — upload a photo from phone/laptop or paste URL below.'
+  );
+  const previewImg = el('img', {
+    src: currentImgData || '',
+    style: 'max-height:150px; border-radius:4px; border:1px solid var(--line-strong); margin-top:8px; display:' + (currentImgData ? 'block' : 'none') + '; max-width:100%; object-fit:cover;'
+  });
+  const urlInp = el('input', {
+    type:'text',
+    value: (currentImgData && !currentImgData.startsWith('data:')) ? currentImgData : '',
+    placeholder:'Optional image URL (https://...)',
+    oninput:(e)=>{
+      const v = e.target.value.trim();
+      if(v){
+        currentImgData = v;
+        previewImg.src = v;
+        previewImg.style.display = 'block';
+        imgStatusEl.textContent = '✓ Linked image URL (requires internet when loading)';
+      } else if(!currentImgData.startsWith('data:')){
+        currentImgData = '';
+        previewImg.style.display = 'none';
+        imgStatusEl.textContent = 'No image attached';
+      }
+    }
+  });
+  const fileInp = el('input', {
+    type:'file', accept:'image/*',
+    style:'font-size:12.5px;'
+  });
+  fileInp.addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    imgStatusEl.textContent = 'Compressing photo for fast offline + cloud sync…';
+    try{
+      const compressed = await compressVisionImage(f);
+      const existingBytes = getVisionImageBudgetBytes(vb) - ((existingCard && typeof existingCard.imageData === 'string' && existingCard.imageData.startsWith('data:')) ? existingCard.imageData.length : 0);
+      if(existingBytes + compressed.length > 760000){
+        imgStatusEl.textContent = '⚠ Storage budget (~750 KB cloud sync limit) reached. Delete an older photo first or use an Image URL.';
+        return;
+      }
+      currentImgData = compressed;
+      urlInp.value = '';
+      previewImg.src = compressed;
+      previewImg.style.display = 'block';
+      imgStatusEl.textContent = '✓ Ready (~' + Math.round(compressed.length / 1024) + ' KB · works 100% offline & syncs via Firebase)';
+    }catch(err){
+      imgStatusEl.textContent = '⚠ Image error: ' + (err && err.message ? err.message : err);
+    }
+  });
+  const clearImgBtn = el('button', {
+    type:'button', class:'btn ghost btn-sm', style:'margin-top:6px;',
+    onclick:()=>{
+      currentImgData = '';
+      urlInp.value = '';
+      fileInp.value = '';
+      previewImg.style.display = 'none';
+      imgStatusEl.textContent = 'Image removed';
+    }
+  }, 'Remove Image');
+
+  body.appendChild(el('div', {class:'form-grid', style:'grid-template-columns:1fr;'}, [
+    el('div', {class:'form-group'}, [el('label', {}, 'Card Type'), kindSel]),
+    el('div', {class:'form-group'}, [el('label', {}, 'Card Title *'), titleInp]),
+    el('div', {class:'form-group'}, [el('label', {}, 'Message / Caption / Target Detail'), captionInp]),
+    el('div', {class:'form-group'}, [
+      el('label', {}, 'Upload Photo (Auto-compressed for Offline + Firebase Sync)'),
+      fileInp,
+      el('div', {style:'margin-top:6px;'}, urlInp),
+      imgStatusEl,
+      previewImg,
+      clearImgBtn
+    ]),
+    el('label', {style:'display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;'}, [
+      pinnedChk, el('span', {}, 'Pin this card at the top & feature on Master Dashboard')
+    ])
+  ]));
+  box.appendChild(body);
+
+  box.appendChild(el('div', {class:'modal-foot'}, [
+    el('button', {class:'btn ghost-ink', onclick:closeModal}, 'Cancel'),
+    el('button', {class:'btn', onclick:()=>{
+      const t = titleInp.value.trim();
+      const cap = captionInp.value.trim();
+      if(!t && !currentImgData && !cap){
+        alert('Please add a title, message, or image.');
+        return;
+      }
+      const now = Date.now();
+      if(isEdit){
+        existingCard.kind = kindSel.value;
+        existingCard.title = t || 'Vision Pin';
+        existingCard.caption = cap;
+        existingCard.imageData = currentImgData || '';
+        existingCard.pinned = !!pinnedChk.checked;
+        existingCard.updatedAt = now;
+      } else {
+        vb.cards.unshift({
+          id: 'vb_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+          kind: kindSel.value,
+          title: t || 'Vision Pin',
+          caption: cap,
+          imageData: currentImgData || '',
+          pinned: !!pinnedChk.checked,
+          updatedAt: now
+        });
+      }
+      saveVisionBoard(vb);
+      closeModal();
+      render();
+      flashSaveBadge('✨ Vision Card Saved');
+    }}, isEdit ? 'Save Changes' : 'Add to Board')
+  ]));
+  overlay.appendChild(box);
+  openModal(overlay);
+}
+
+function renderMasterVisionBanner(){
+  const vb = getVisionBoard();
+  if(vb.showOnMaster === false) return null;
+  const pinnedCard = (vb.cards || []).find(c => c.pinned) || (vb.cards || []).find(c => c.imageData);
+  const st = STATE.settings || {};
+  const hasCustomContent = !!(vb.headline || vb.mantra || vb.targetRank || vb.targetScore || pinnedCard || (vb.cards && vb.cards.length));
+  const titleText = vb.headline || (st.name ? ('CA ' + st.name) : 'CA Final North Star');
+  const subText = vb.mantra || vb.targetScore || vb.targetRank || (pinnedCard ? (pinnedCard.title + (pinnedCard.caption ? ' — ' + pinnedCard.caption : '')) : 'Tap to pin your dream CA goal, target rank, or vision photos');
+  const days = daysToExam();
+
+  return el('div', {
+    class:'vb-master-banner vb-no-print',
+    title:'Open Vision Board',
+    onclick:()=>navTo('vision')
+  }, [
+    el('div', {class:'vb-master-left'}, [
+      pinnedCard && pinnedCard.imageData
+        ? el('img', {src:pinnedCard.imageData, class:'vb-master-thumb', alt:'Vision'})
+        : el('div', {style:'width:38px; height:38px; border-radius:4px; background:rgba(46,111,98,0.14); border:1px solid var(--teal); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;'}, '✨'),
+      el('div', {style:'min-width:0; flex:1;'}, [
+        el('div', {style:'display:flex; align-items:center; gap:8px; flex-wrap:wrap;'}, [
+          el('span', {style:'font-family:"Source Serif 4",serif; font-weight:700; font-size:14.5px; color:var(--ink);'}, titleText),
+          vb.targetRank ? el('span', {class:'badge amber', style:'font-size:10.5px;'}, '🏆 ' + vb.targetRank) : null,
+          (!hasCustomContent && days !== null && days >= 0) ? el('span', {class:'badge', style:'font-size:10.5px;'}, days + 'd left') : null
+        ]),
+        el('div', {style:'font-size:12.5px; color:var(--ink-soft); font-style:' + (vb.mantra ? 'italic' : 'normal') + '; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;'}, subText)
+      ])
+    ]),
+    el('span', {class:'btn ghost-ink btn-sm', style:'flex-shrink:0; font-size:11.5px;'}, '✨ Vision Board →')
+  ]);
+}
+
+function pageVision(){
+  const vb = getVisionBoard();
+  const st = STATE.settings || {};
+  const days = daysToExam();
+  const activeSubjs = getActiveSubjects();
+  const wrap = el('div', {});
+
+  // 1. Page Header
+  wrap.appendChild(el('div', {class:'page-head', style:'display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;'}, [
+    el('div', {}, [
+      el('h2', {}, '✨ CA Final Vision Board'),
+      el('div', {class:'sub'}, 'Visual motivation, rank goals, exemption targets, and your personal "Why I Started" pinboard.')
+    ]),
+    el('div', {class:'vb-no-print', style:'display:flex; gap:8px; flex-wrap:wrap;'}, [
+      el('button', {class:'btn ghost-ink btn-sm', onclick:openVisionProfileModal}, '✎ Edit Goal & Mantra'),
+      el('button', {class:'btn btn-sm', onclick:()=>openVisionCardModal(null)}, '➕ Add Photo / Card')
+    ])
+  ]));
+
+  // 2. Identity & North Star Hero Card
+  const heroTitle = vb.headline || (st.name ? ('CA ' + st.name) : 'CA Finalist → Chartered Accountant');
+  const heroMantra = vb.mantra || 'Every chapter ticked, every mock analyzed, and every quiet hour compounds into those two letters before your name.';
+  const usedKB = Math.round(getVisionImageBudgetBytes(vb) / 1024);
+
+  const heroRight = el('div', {class:'vb-no-print', style:'display:flex; flex-direction:column; gap:8px; align-items:flex-end;'}, [
+    el('div', {style:'display:flex; gap:8px; flex-wrap:wrap;'}, [
+      el('button', {
+        class:'btn btn-sm ' + (vb.showOnMaster !== false ? '' : 'ghost-ink'),
+        style:'font-size:11.5px;',
+        onclick:()=>{ vb.showOnMaster = !(vb.showOnMaster !== false); saveVisionBoard(vb); render(); }
+      }, (vb.showOnMaster !== false ? '📌 Master Banner: ON' : 'Master Banner: OFF')),
+      el('button', {
+        class:'btn btn-sm ' + (vb.showInZen !== false ? '' : 'ghost-ink'),
+        style:'font-size:11.5px;',
+        onclick:()=>{ vb.showInZen = !(vb.showInZen !== false); saveVisionBoard(vb); render(); }
+      }, (vb.showInZen !== false ? '⛶ Zen Quote: ON' : 'Zen Quote: OFF'))
+    ]),
+    el('div', {style:'font-size:11px; color:var(--ink-soft); font-family:"IBM Plex Mono",monospace;'},
+      'Cloud photo storage: ' + usedKB + ' KB / 750 KB'
+    )
+  ]);
+
+  wrap.appendChild(el('div', {class:'vb-hero'}, [
+    el('div', {style:'min-width:0; flex:1;'}, [
+      el('div', {class:'vb-hero-kicker'}, 'DESTINATION · CHARTERED ACCOUNTANT'),
+      el('h3', {class:'vb-hero-title'}, heroTitle),
+      el('div', {class:'vb-hero-mantra'}, '“' + heroMantra + '”'),
+      el('div', {class:'vb-pill-row'}, [
+        vb.targetRank ? el('span', {class:'badge amber', style:'font-size:12px; padding:4px 10px;'}, '🏆 ' + vb.targetRank) : null,
+        vb.targetScore ? el('span', {class:'badge green', style:'font-size:12px; padding:4px 10px;'}, '🎯 ' + vb.targetScore) : null,
+        days !== null && days >= 0 ? el('span', {class:'badge', style:'font-size:12px; padding:4px 10px;'}, '⏳ ' + days + ' Days to ' + (st.attempt || 'Exam')) : null
+      ].filter(Boolean))
+    ]),
+    heroRight
+  ]));
+
+  // 3. Paper Score Targets Strip (Exemption / Pass Targets vs Live Evaluated Tests)
+  wrap.appendChild(el('div', {class:'section-title'}, [
+    el('span', {}, '🎯 Paper Target Marks (Click any paper to customize target)'),
+    el('div', {class:'rule'})
+  ]));
+  const tGrid = el('div', {class:'vb-targets-grid'});
+  activeSubjs.forEach(s => {
+    const customTarget = vb.paperTargets && vb.paperTargets[s] ? Number(vb.paperTargets[s]) : 60;
+    const sTests = (STATE.tests || []).filter(t => t.subject === s && !t.checkingPending && t.score !== null && t.score !== undefined && !isNaN(parseFloat(t.score)) && Number(t.max) > 0);
+    let bestPct = null;
+    sTests.forEach(t => {
+      const p100 = Math.round((parseFloat(t.score) / parseFloat(t.max)) * 100);
+      if(bestPct === null || p100 > bestPct) bestPct = p100;
+    });
+    const ov = subjectOverall(STATE.subjects[s] || [], s);
+    tGrid.appendChild(el('div', {
+      class:'vb-target-tile',
+      title:'Click to set target score for ' + s,
+      onclick:()=>{
+        const ans = prompt('Target marks (out of 100) for ' + s + ':', String(customTarget));
+        if(ans === null) return;
+        const n = Math.max(40, Math.min(100, Math.round(parseFloat(ans) || 60)));
+        vb.paperTargets = vb.paperTargets || {};
+        vb.paperTargets[s] = n;
+        saveVisionBoard(vb);
+        render();
+      }
+    }, [
+      el('div', {style:'display:flex; justify-content:space-between; align-items:center;'}, [
+        el('span', {style:'font-weight:700; font-size:13.5px; color:var(--ink);'}, s),
+        el('span', {class:'badge ' + (customTarget >= 60 ? 'amber' : 'blue'), style:'font-size:11px;'}, 'Target ' + customTarget + '+')
+      ]),
+      el('div', {style:'font-size:11.5px; color:var(--ink-soft); margin-top:6px;'}, [
+        'Syllabus: ', el('b', {class:'num'}, pct(ov)),
+        bestPct !== null ? (' · Best Test: ' + bestPct + '%') : ' · Ready for mock'
+      ])
+    ]));
+  });
+  wrap.appendChild(tGrid);
+
+  // 4. Filter Bar & Cards Pinboard
+  const counts = {
+    all: vb.cards.length,
+    image: vb.cards.filter(c => c.kind === 'image').length,
+    goal: vb.cards.filter(c => c.kind === 'goal').length,
+    quote: vb.cards.filter(c => c.kind === 'quote').length
+  };
+  const filterBar = el('div', {class:'toolbar vb-no-print', style:'margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;'}, [
+    el('div', {style:'display:flex; gap:6px; flex-wrap:wrap;'}, [
+      ['all', 'All (' + counts.all + ')'],
+      ['image', '📸 Photos (' + counts.image + ')'],
+      ['goal', '🎯 Goals (' + counts.goal + ')'],
+      ['quote', '💬 Affirmations (' + counts.quote + ')']
+    ].map(([k, lbl]) => el('button', {
+      class:'btn btn-sm ' + (visionFilterKind === k ? '' : 'ghost-ink'),
+      onclick:()=>{ visionFilterKind = k; render(); }
+    }, lbl))),
+    el('button', {class:'btn btn-sm', onclick:()=>openVisionCardModal(null)}, '➕ New Vision Card')
+  ]);
+  wrap.appendChild(filterBar);
+
+  const visibleCards = vb.cards
+    .filter(c => visionFilterKind === 'all' || c.kind === visionFilterKind)
+    .slice()
+    .sort((a,b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+
+  if(!visibleCards.length){
+    const starterWrap = el('div', {class:'card', style:'padding:24px; text-align:center;'});
+    starterWrap.appendChild(el('div', {style:'font-size:32px; margin-bottom:8px;'}, '✨'));
+    starterWrap.appendChild(el('div', {style:'font-family:"Source Serif 4",serif; font-size:18px; font-weight:700; margin-bottom:6px;'}, 'Build Your CA Final Vision Pinboard'));
+    starterWrap.appendChild(el('div', {style:'font-size:13px; color:var(--ink-soft); max-width:520px; margin:0 auto 16px auto;'},
+      'Pin photos (convocation, family pride, dream workplace, handwritten notes), rank targets, and personal affirmations. Everything works offline and syncs between laptop and phone.'
+    ));
+    const quickTemplates = [
+      { kind:'goal', title:'CA Prefix & ICAI Convocation', caption:'Standing on stage receiving membership certificate after clearing CA Final cleanly in first attempt.', pinned:true },
+      { kind:'quote', title:'Why I Started', caption:'To make my parents proud, earn total financial freedom, and carry the respect of a Chartered Accountant.', pinned:false },
+      { kind:'goal', title:'100% Concept Clarity + 3 Revisions', caption:'No shortcuts. Complete FS + 3 solid revisions + 10+ timed mock papers with zero excuses.', pinned:false }
+    ];
+    starterWrap.appendChild(el('div', {style:'display:flex; gap:8px; justify-content:center; flex-wrap:wrap;'}, [
+      el('button', {class:'btn', onclick:()=>openVisionCardModal(null)}, '📸 Upload Photo / Custom Card'),
+      el('button', {class:'btn ghost-ink', onclick:()=>{
+        const now = Date.now();
+        quickTemplates.forEach((tpl, idx) => {
+          vb.cards.push(Object.assign({ id:'vb_tpl_' + now.toString(36) + '_' + idx, imageData:'', updatedAt: now + idx }, tpl));
+        });
+        saveVisionBoard(vb);
+        render();
+        flashSaveBadge('✨ Starter Vision Cards Added');
+      }}, '⚡ Add Starter Templates')
+    ]));
+    wrap.appendChild(starterWrap);
+    return wrap;
+  }
+
+  const grid = el('div', {class:'vb-grid'});
+  const kindMeta = {
+    image: { badge:'blue', label:'📸 Photo' },
+    goal: { badge:'amber', label:'🎯 Goal' },
+    quote: { badge:'green', label:'💬 Affirmation' }
+  };
+
+  visibleCards.forEach(card => {
+    const km = kindMeta[card.kind] || kindMeta.goal;
+    const cardEl = el('div', {class:'vb-card' + (card.pinned ? ' is-pinned' : '')});
+    if(card.imageData){
+      cardEl.appendChild(el('div', {
+        class:'vb-card-img-wrap',
+        title:'Tap to zoom',
+        onclick:()=>openVisionLightboxModal(card)
+      }, [
+        el('img', {src:card.imageData, class:'vb-card-img', alt:card.title || 'Vision'})
+      ]));
+    }
+    cardEl.appendChild(el('div', {class:'vb-card-body'}, [
+      el('div', {class:'vb-card-top'}, [
+        el('span', {class:'badge ' + km.badge, style:'font-size:10.5px;'}, km.label),
+        card.pinned ? el('span', {class:'badge amber', style:'font-size:10.5px;'}, '📌 Pinned') : null
+      ].filter(Boolean)),
+      el('div', {class:'vb-card-title'}, card.title || 'Vision Pin'),
+      card.caption ? el('div', {class:'vb-card-caption'}, card.caption) : null
+    ].filter(Boolean)));
+
+    cardEl.appendChild(el('div', {class:'vb-card-foot vb-no-print'}, [
+      el('button', {
+        class:'btn ghost btn-sm',
+        style:'font-size:11.5px; color:' + (card.pinned ? 'var(--amber)' : 'var(--ink-soft)') + ';',
+        onclick:()=>{ card.pinned = !card.pinned; card.updatedAt = Date.now(); saveVisionBoard(vb); render(); }
+      }, card.pinned ? '📌 Unpin' : '📌 Pin'),
+      el('div', {style:'display:flex; gap:4px;'}, [
+        el('button', {
+          class:'btn ghost-ink btn-sm',
+          style:'font-size:11.5px;',
+          onclick:()=>openVisionCardModal(card)
+        }, '✎ Edit'),
+        el('button', {
+          class:'btn ghost btn-sm',
+          style:'font-size:11.5px; color:var(--red);',
+          onclick:()=>{
+            if(!confirm('Remove "' + (card.title || 'this card') + '" from Vision Board?')) return;
+            const now = Date.now();
+            vb.deletedCardIds = vb.deletedCardIds || {};
+            vb.deletedCardIds[card.id] = now;
+            vb.cards = vb.cards.filter(c => c.id !== card.id);
+            saveVisionBoard(vb);
+            render();
+          }
+        }, '✕')
+      ])
+    ]));
+    grid.appendChild(cardEl);
+  });
+  wrap.appendChild(grid);
+  return wrap;
 }
 
 // ---------- boot ----------
@@ -245347,6 +249207,38 @@ function initMobileSwipeGestures(){
 
 
 
+  initServerHeartbeat();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   initTimerSystem();
 
 
@@ -245414,7 +249306,7 @@ function initMobileSwipeGestures(){
   try{
     if(typeof window !== 'undefined' && window.location && typeof URLSearchParams !== 'undefined'){
       const p = new URLSearchParams(window.location.search || '').get('page');
-      const allowed = new Set(['master','planner','log','tests','mistakes','time','weak','stages','fsdash','r1dash','r2dash','r3dash','settings', ...SUBJECT_ORDER]);
+      const allowed = new Set(['master','planner','vision','log','tests','mistakes','time','weak','stages','fsdash','r1dash','r2dash','r3dash','settings', ...SUBJECT_ORDER]);
       if(p && allowed.has(p)) currentPage = p;
     }
   }catch(_){}

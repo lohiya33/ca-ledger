@@ -1,5 +1,5 @@
 // CA Final Study Ledger — Service Worker
-const CACHE_NAME = 'ca-ledger-v5';
+const CACHE_NAME = 'ca-ledger-v7';
 
 const PRECACHE_ASSETS = [
   './',
