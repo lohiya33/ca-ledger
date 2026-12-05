@@ -26144,6 +26144,7 @@ async function loadAll(){
 
 
     STATE.plannerTargets = loadedTargets;
+    if(typeof seedPlannerHashBaseline === 'function') seedPlannerHashBaseline();
 
 
 
@@ -34631,6 +34632,8 @@ let STUDY_TIMER = {
   subject: '',
   targetTopic: '',      // Linked target / chapter name for cumulative time tracking
   intervals: [],       // Array of completed { start: ms, end: ms } active chunks
+  updatedAt: 0,
+  writerId: '',
   intervalId: null,
   get elapsed(){
     return getTimerElapsed();
@@ -37173,362 +37176,30 @@ function getTimerSubject(){
 
 
 function saveTimerState(){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   try{
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    const isRemote = (typeof _fbApplyingRemote !== 'undefined' && _fbApplyingRemote);
+    if(!isRemote){
+      STUDY_TIMER.updatedAt = Date.now();
+      STUDY_TIMER.writerId = (typeof FB_DEVICE_ID !== 'undefined') ? FB_DEVICE_ID : '';
+    }
     const payload = {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
       running: STUDY_TIMER.running,
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
       startTime: STUDY_TIMER.startTime,
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
       accumulatedMs: STUDY_TIMER.accumulatedMs,
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
       subject: STUDY_TIMER.subject || getTimerSubject(),
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
       targetTopic: STUDY_TIMER.targetTopic || '',
       focusQuality: STUDY_TIMER.focusQuality || 'deep',
-      intervals: Array.isArray(STUDY_TIMER.intervals) ? STUDY_TIMER.intervals : []
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+      intervals: Array.isArray(STUDY_TIMER.intervals) ? STUDY_TIMER.intervals : [],
+      watchMode: (typeof WATCH_MODE !== 'undefined') ? WATCH_MODE : 'stopwatch',
+      examPreset: (typeof EXAM_TIMER_PRESET !== 'undefined') ? EXAM_TIMER_PRESET : 180,
+      updatedAt: Number(STUDY_TIMER.updatedAt || Date.now()),
+      writerId: STUDY_TIMER.writerId || ((typeof FB_DEVICE_ID !== 'undefined') ? FB_DEVICE_ID : '')
     };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    payload.updatedAt = Date.now();
-    payload.writerId = (typeof FB_DEVICE_ID !== 'undefined') ? FB_DEVICE_ID : '';
     localStorage.setItem('calf:study_timer_state', JSON.stringify(payload));
-    if(typeof fbNotifyTimerWrite === 'function') fbNotifyTimerWrite(payload);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    if(!isRemote && typeof fbNotifyTimerWrite === 'function'){
+      fbNotifyTimerWrite(payload);
+    }
   }catch(_){}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }
 
 
@@ -37852,6 +37523,11 @@ function loadTimerState(){
 
 
       STUDY_TIMER.intervals = Array.isArray(data.intervals) ? data.intervals : [];
+      STUDY_TIMER.updatedAt = Number(data.updatedAt || 0);
+      STUDY_TIMER.writerId = data.writerId || '';
+      if(typeof data.examPreset === 'number' && data.examPreset > 0 && typeof EXAM_TIMER_PRESET !== 'undefined'){
+        EXAM_TIMER_PRESET = data.examPreset;
+      }
 
 
 
@@ -77593,6 +77269,65 @@ function removeDailyTargetForSubGoal(deletedSubGoal){
 
 
 
+const _plannerItemSigMap = new Map();
+function plannerItemSig(it){
+  if(!it || typeof it !== 'object') return '';
+  return JSON.stringify({
+    id: it.id || '',
+    subject: it.subject || '',
+    stage: it.stage || '',
+    text: it.text || '',
+    chapterName: it.chapterName || '',
+    monthlyTargetId: it.monthlyTargetId || null,
+    monthlyTargetText: it.monthlyTargetText || null,
+    done: !!it.done,
+    doneAt: it.doneAt || null,
+    rolledOver: !!it.rolledOver,
+    percentDone: it.percentDone || 0,
+    order: it.order !== undefined ? it.order : 0,
+    subGoals: Array.isArray(it.subGoals) ? it.subGoals : null
+  });
+}
+
+function seedPlannerHashBaseline(){
+  try{
+    _plannerItemSigMap.clear();
+    if(!STATE.plannerTargets || typeof STATE.plannerTargets !== 'object') return;
+    ['daily', 'monthly'].forEach(scope => {
+      Object.values(STATE.plannerTargets[scope] || {}).forEach(arr => {
+        if(!Array.isArray(arr)) return;
+        arr.forEach(it => {
+          if(it && it.id) _plannerItemSigMap.set(scope + ':' + it.id, plannerItemSig(it));
+        });
+      });
+    });
+  }catch(_){}
+}
+
+function stampPlannerItemTimestamps(){
+  try{
+    if(!STATE.plannerTargets || typeof STATE.plannerTargets !== 'object') return;
+    const now = Date.now();
+    ['daily', 'monthly'].forEach(scope => {
+      Object.values(STATE.plannerTargets[scope] || {}).forEach(arr => {
+        if(!Array.isArray(arr)) return;
+        arr.forEach(it => {
+          if(!it || !it.id) return;
+          const k = scope + ':' + it.id;
+          const sig = plannerItemSig(it);
+          const prev = _plannerItemSigMap.get(k);
+          if(prev === undefined){
+            if(!it.updatedAt) it.updatedAt = Number(it.doneAt || now);
+          } else if(prev !== sig){
+            it.updatedAt = now;
+          }
+          _plannerItemSigMap.set(k, sig);
+        });
+      });
+    });
+  }catch(_){}
+}
+
 async function savePlannerTargets(){
 
 
@@ -77785,6 +77520,9 @@ async function savePlannerTargets(){
 
 
 
+    if(typeof _fbApplyingRemote === 'undefined' || !_fbApplyingRemote){
+      stampPlannerItemTimestamps();
+    }
     try { localStorage.setItem('calf:planner_targets', JSON.stringify(STATE.plannerTargets)); } catch(_) {}
 
 
@@ -236778,14 +236516,14 @@ function fbMergeArrayByKey(localArr, remoteArr, keyFn, deletedMap, preferRemoteO
     if(!item || typeof item !== 'object') return;
     const k = keyFn(item);
     if(!k) return;
-    const itemTs = Number(item.updatedAt || item.timestamp || item.endTimestamp || 0);
+    const itemTs = Number(item.updatedAt || item.doneAt || item.timestamp || item.endTimestamp || item.createdAt || 0);
     if(del[k] && Number(del[k]) >= itemTs) return;
     if(!map.has(k)){
       map.set(k, item);
       return;
     }
     const existing = map.get(k);
-    const exTs = Number(existing.updatedAt || existing.timestamp || existing.endTimestamp || 0);
+    const exTs = Number(existing.updatedAt || existing.doneAt || existing.timestamp || existing.endTimestamp || existing.createdAt || 0);
     if(itemTs > exTs){
       map.set(k, item);
     } else if(itemTs === exTs && isRemote && preferRemoteOnTie){
@@ -236807,6 +236545,7 @@ function fbMergePlannerTargets(localObj, remoteObj, deletedMap, preferRemoteOnTi
     const buckets = new Set([...Object.keys(lScope), ...Object.keys(rScope)]);
     buckets.forEach(b => {
       const merged = fbMergeArrayByKey(lScope[b], rScope[b], x => (x && x.id ? String(x.id) : ''), deletedMap, preferRemoteOnTie);
+      merged.sort((a,b) => Number(a && a.order !== undefined ? a.order : 9999) - Number(b && b.order !== undefined ? b.order : 9999));
       if(merged.length) out[scope][b] = merged;
     });
   });
@@ -236911,6 +236650,7 @@ async function fbApplyMergedKey(k, mergedVal){
       STATE.mistakes = Array.isArray(mergedVal) ? mergedVal : [];
     } else if(k === 'planner_targets'){
       STATE.plannerTargets = (mergedVal && typeof mergedVal === 'object') ? mergedVal : { daily: {}, monthly: {} };
+      if(typeof seedPlannerHashBaseline === 'function') seedPlannerHashBaseline();
     } else if(k === 'beststreak'){
       STATE.bestStreak = Number(mergedVal) || 0;
     }
@@ -236983,16 +236723,54 @@ function fbNotifyLocalWrite(key, rawValue){
   }, delay);
 }
 
-function fbNotifyTimerWrite(payload){
-  if(_fbApplyingRemote || !fbGetConfig() || !_fbUser || !_fbDb) return;
-  if(typeof navigator !== 'undefined' && navigator.onLine === false) return;
+async function fbPushTimerToCloud(payload){
+  if(!_fbUser || !_fbDb || !payload || typeof payload !== 'object') return false;
   try{
     const docPayload = Object.assign({}, payload, {
       updatedAt: Number(payload.updatedAt || Date.now()),
-      writerId: FB_DEVICE_ID
+      writerId: payload.writerId || FB_DEVICE_ID
     });
-    _fbDb.collection('users').doc(_fbUser.uid).collection('ledger').doc('active_timer').set(docPayload).catch(()=>{});
-  }catch(_){}
+    await _fbDb.collection('users').doc(_fbUser.uid).collection('ledger').doc('active_timer').set(docPayload);
+    try{ localStorage.removeItem('calf:fb_timer_dirty'); }catch(_){}
+    return true;
+  }catch(_){
+    return false;
+  }
+}
+
+function fbNotifyTimerWrite(payload){
+  if(_fbApplyingRemote || !fbGetConfig()) return;
+  try{ localStorage.setItem('calf:fb_timer_dirty', '1'); }catch(_){}
+  if(!_fbUser || !_fbDb || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+  fbPushTimerToCloud(payload);
+}
+
+function fbApplyRemoteTimer(winTimer){
+  if(!winTimer || typeof winTimer !== 'object') return false;
+  _fbApplyingRemote = true;
+  try{
+    STUDY_TIMER.running = !!winTimer.running;
+    STUDY_TIMER.startTime = winTimer.startTime || null;
+    STUDY_TIMER.accumulatedMs = Number(winTimer.accumulatedMs || 0);
+    STUDY_TIMER.subject = winTimer.subject || STUDY_TIMER.subject;
+    STUDY_TIMER.targetTopic = winTimer.targetTopic || '';
+    STUDY_TIMER.focusQuality = winTimer.focusQuality || 'deep';
+    STUDY_TIMER.intervals = Array.isArray(winTimer.intervals) ? winTimer.intervals : [];
+    STUDY_TIMER.updatedAt = Number(winTimer.updatedAt || Date.now());
+    STUDY_TIMER.writerId = winTimer.writerId || '';
+    if(typeof winTimer.examPreset === 'number' && winTimer.examPreset > 0 && typeof EXAM_TIMER_PRESET !== 'undefined'){
+      EXAM_TIMER_PRESET = winTimer.examPreset;
+    }
+    try{ localStorage.removeItem('calf:fb_timer_dirty'); }catch(_){}
+    if(typeof saveTimerState === 'function') saveTimerState();
+    if(STUDY_TIMER.running && typeof startTimerTicking === 'function') startTimerTicking();
+    else if(!STUDY_TIMER.running && typeof stopTimerTicking === 'function') stopTimerTicking();
+    if(typeof updateTimerDisplay === 'function') updateTimerDisplay();
+    if(typeof renderGlobalTimerBar === 'function') renderGlobalTimerBar();
+    return true;
+  }finally{
+    _fbApplyingRemote = false;
+  }
 }
 
 async function fbPushKeyToCloud(key){
@@ -237029,6 +236807,13 @@ async function fbFlushDirtyKeys(){
   for(const key of dirty){
     if(FB_SYNC_KEYS.includes(key)) await fbPushKeyToCloud(key);
   }
+  try{
+    if(localStorage.getItem('calf:fb_timer_dirty') === '1'){
+      const tRaw = localStorage.getItem('calf:study_timer_state');
+      const tObj = tRaw ? JSON.parse(tRaw) : null;
+      if(tObj) await fbPushTimerToCloud(tObj);
+    }
+  }catch(_){}
 }
 
 function fbMergeRemoteDoc(key, remoteDoc, isDirtyLocal){
@@ -237073,6 +236858,11 @@ async function fbReconcileAll(mode){
 
   if(mode === 'force_push'){
     for(const k of FB_SYNC_KEYS) await fbPushKeyToCloud(k);
+    try{
+      const tRaw = localStorage.getItem('calf:study_timer_state');
+      const tObj = tRaw ? JSON.parse(tRaw) : null;
+      if(tObj) await fbPushTimerToCloud(tObj);
+    }catch(_){}
     _fbSyncState.status = 'live';
     _fbSyncState.lastSyncAt = Date.now();
     fbRefreshStatusBadges();
@@ -237115,29 +236905,21 @@ async function fbReconcileAll(mode){
     }
   }
 
-  // Handle active_timer on initial reconcile
+  // Handle active_timer bi-directionally on initial reconcile / merge
   const rtTimer = remoteByDoc['active_timer'];
-  if(rtTimer){
-    let localTimer = null;
-    try{ localTimer = JSON.parse(localStorage.getItem('calf:study_timer_state') || 'null'); }catch(_){}
-    const winTimer = fbMergeActiveTimer(localTimer, rtTimer);
-    if(winTimer){
-      _fbApplyingRemote = true;
-      try{
-        STUDY_TIMER.running = !!winTimer.running;
-        STUDY_TIMER.startTime = winTimer.startTime || null;
-        STUDY_TIMER.accumulatedMs = Number(winTimer.accumulatedMs || 0);
-        STUDY_TIMER.subject = winTimer.subject || STUDY_TIMER.subject;
-        STUDY_TIMER.targetTopic = winTimer.targetTopic || '';
-        STUDY_TIMER.focusQuality = winTimer.focusQuality || 'deep';
-        STUDY_TIMER.intervals = Array.isArray(winTimer.intervals) ? winTimer.intervals : [];
-        if(typeof saveTimerState === 'function') saveTimerState();
-        if(STUDY_TIMER.running && typeof startTimerTicking === 'function') startTimerTicking();
-        else if(!STUDY_TIMER.running && typeof stopTimerTicking === 'function') stopTimerTicking();
-        if(typeof updateTimerDisplay === 'function') updateTimerDisplay();
-        changedLocally = true;
-      }finally{ _fbApplyingRemote = false; }
-    }
+  let localTimer = null;
+  try{ localTimer = JSON.parse(localStorage.getItem('calf:study_timer_state') || 'null'); }catch(_){}
+  let timerDirty = false;
+  try{ timerDirty = localStorage.getItem('calf:fb_timer_dirty') === '1'; }catch(_){}
+  const lTimerTs = Number((localTimer && localTimer.updatedAt) || 0);
+  const rTimerTs = Number((rtTimer && rtTimer.updatedAt) || 0);
+
+  if(mode === 'force_pull'){
+    if(rtTimer && fbApplyRemoteTimer(rtTimer)) changedLocally = true;
+  } else if(rtTimer && (fbMergeActiveTimer(localTimer, rtTimer) || (!localTimer && !timerDirty))){
+    if(fbApplyRemoteTimer(rtTimer)) changedLocally = true;
+  } else if(localTimer && (!rtTimer || timerDirty || lTimerTs > rTimerTs)){
+    await fbPushTimerToCloud(localTimer);
   }
 
   _fbSyncState.status = 'live';
@@ -237173,22 +236955,8 @@ function fbAttachRealtimeListener(){
         let localTimer = null;
         try{ localTimer = JSON.parse(localStorage.getItem('calf:study_timer_state') || 'null'); }catch(_){}
         const winTimer = fbMergeActiveTimer(localTimer, data);
-        if(winTimer){
-          _fbApplyingRemote = true;
-          try{
-            STUDY_TIMER.running = !!winTimer.running;
-            STUDY_TIMER.startTime = winTimer.startTime || null;
-            STUDY_TIMER.accumulatedMs = Number(winTimer.accumulatedMs || 0);
-            STUDY_TIMER.subject = winTimer.subject || STUDY_TIMER.subject;
-            STUDY_TIMER.targetTopic = winTimer.targetTopic || '';
-            STUDY_TIMER.focusQuality = winTimer.focusQuality || 'deep';
-            STUDY_TIMER.intervals = Array.isArray(winTimer.intervals) ? winTimer.intervals : [];
-            if(typeof saveTimerState === 'function') saveTimerState();
-            if(STUDY_TIMER.running && typeof startTimerTicking === 'function') startTimerTicking();
-            else if(!STUDY_TIMER.running && typeof stopTimerTicking === 'function') stopTimerTicking();
-            if(typeof updateTimerDisplay === 'function') updateTimerDisplay();
-            anyApplied = true;
-          }finally{ _fbApplyingRemote = false; }
+        if(winTimer && fbApplyRemoteTimer(winTimer)){
+          anyApplied = true;
         }
         continue;
       }
