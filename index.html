@@ -34632,6 +34632,9 @@ let STUDY_TIMER = {
   subject: '',
   targetTopic: '',      // Linked target / chapter name for cumulative time tracking
   intervals: [],       // Array of completed { start: ms, end: ms } active chunks
+  syncChapterEnabled: true,
+  syncChapterName: '',
+  syncStage: '',
   updatedAt: 0,
   writerId: '',
   intervalId: null,
@@ -37188,6 +37191,9 @@ function saveTimerState(){
       accumulatedMs: STUDY_TIMER.accumulatedMs,
       subject: STUDY_TIMER.subject || getTimerSubject(),
       targetTopic: STUDY_TIMER.targetTopic || '',
+      syncChapterEnabled: STUDY_TIMER.syncChapterEnabled !== false,
+      syncChapterName: STUDY_TIMER.syncChapterName || '',
+      syncStage: STUDY_TIMER.syncStage || '',
       focusQuality: STUDY_TIMER.focusQuality || 'deep',
       intervals: Array.isArray(STUDY_TIMER.intervals) ? STUDY_TIMER.intervals : [],
       watchMode: (typeof WATCH_MODE !== 'undefined') ? WATCH_MODE : 'stopwatch',
@@ -37489,6 +37495,9 @@ function loadTimerState(){
 
 
       STUDY_TIMER.targetTopic = data.targetTopic || '';
+      STUDY_TIMER.syncChapterEnabled = data.syncChapterEnabled !== undefined ? !!data.syncChapterEnabled : true;
+      STUDY_TIMER.syncChapterName = data.syncChapterName || '';
+      STUDY_TIMER.syncStage = data.syncStage || '';
       STUDY_TIMER.focusQuality = data.focusQuality || 'deep';
       STUDY_TIMER.accumulatedMs = typeof data.accumulatedMs === 'number' ? Math.max(0, data.accumulatedMs) : 0;
 
@@ -39034,6 +39043,8 @@ function resetTimer(){
 
 
   STUDY_TIMER.targetTopic = '';
+  STUDY_TIMER.syncChapterName = '';
+  STUDY_TIMER.syncStage = '';
 
 
 
@@ -44666,6 +44677,70 @@ function computeAutomatedFocusQuality(seg, rawIntervals){
   return { quality, score, reason: reasons.join(' · ') || 'Normal focus session' };
 }
 
+function resolveSubjectChapter(sub, rawText){
+  const list = (STATE.subjects && STATE.subjects[sub]) || [];
+  const raw = String(rawText || '').trim();
+  if(!raw || !list.length) return null;
+  // Exact name first
+  const lowRaw = raw.toLowerCase();
+  const direct = list.find(c => c && c.name && c.name.trim().toLowerCase() === lowRaw);
+  if(direct) return direct;
+  // Strip trailing "(Target: ...)" and "[FS]"/"[R1]" tags
+  const cleaned = raw
+    .replace(/\s*\(Target:[^)]*\)\s*$/i, '')
+    .replace(/\s*\[(?:FS|R[1-6])\]\s*/ig, ' ')
+    .trim()
+    .toLowerCase();
+  if(!cleaned) return null;
+  const exactClean = list.find(c => c && c.name && c.name.trim().toLowerCase() === cleaned);
+  if(exactClean) return exactClean;
+  if(cleaned.length >= 4){
+    const matches = list.filter(c => c && c.name && (
+      c.name.trim().toLowerCase().includes(cleaned) || cleaned.includes(c.name.trim().toLowerCase())
+    ));
+    if(matches.length === 1) return matches[0];
+  }
+  return null;
+}
+
+function inferStageKeyFromTopic(sub, rawText){
+  const s = String(rawText || '');
+  const m = s.match(/\[(FS|R[1-6])\]/i);
+  const validStages = (typeof getSubjectStages === 'function') ? getSubjectStages(sub) : ALL_STAGES;
+  if(m){
+    const cand = m[1].toLowerCase();
+    if(validStages.some(st => st.key === cand)) return cand;
+  }
+  return null;
+}
+
+function creditChapterStageTime(sub, chapterNameOrTopic, explicitStageKey, addHours){
+  const hrs = parseFloat(addHours);
+  if(!sub || !hrs || isNaN(hrs) || hrs <= 0) return null;
+  const ch = resolveSubjectChapter(sub, chapterNameOrTopic);
+  if(!ch) return null;
+  const validStages = (typeof getSubjectStages === 'function') ? getSubjectStages(sub) : ALL_STAGES;
+  let stageKey = explicitStageKey && validStages.some(st => st.key === explicitStageKey)
+    ? explicitStageKey
+    : inferStageKeyFromTopic(sub, chapterNameOrTopic);
+  if(!stageKey){
+    stageKey = (validStages[0] && validStages[0].key) || 'fs';
+  }
+  const prev = (typeof getChapterStageTime === 'function' ? getChapterStageTime(ch, stageKey) : null) || 0;
+  const nextVal = Math.round((prev + hrs) * 100) / 100;
+  setChapterStageTime(ch, stageKey, nextVal);
+  if(typeof saveSubject === 'function') saveSubject(sub);
+  if(typeof refreshChrome === 'function') refreshChrome();
+  const stMeta = validStages.find(st => st.key === stageKey);
+  return {
+    chapterName: ch.name,
+    stageKey,
+    stageLabel: (stMeta && (stMeta.shortLabel || stMeta.label)) || stageKey.toUpperCase(),
+    added: Math.round(hrs * 100) / 100,
+    newTotal: ch[stageKey + 'Time']
+  };
+}
+
 function logTimerSession(){
 
 
@@ -45503,6 +45578,13 @@ function logTimerSession(){
 
 
 
+  let syncCredit = null;
+  if(WATCH_MODE !== 'exam' && STUDY_TIMER.syncChapterEnabled !== false){
+    const syncTargetInput = STUDY_TIMER.syncChapterName || activeTargetTopic;
+    const syncStageInput = STUDY_TIMER.syncStage || inferStageKeyFromTopic(sub, activeTargetTopic) || '';
+    syncCredit = creditChapterStageTime(sub, syncTargetInput, syncStageInput, hoursDecimal);
+  }
+
   playTimerChime('success');
 
 
@@ -45664,6 +45746,7 @@ function logTimerSession(){
 
 
   const topicNote = activeTargetTopic ? (' · ' + activeTargetTopic) : '';
+  const syncNote = syncCredit ? (' · ⏱ +' + syncCredit.added + 'h → ' + syncCredit.chapterName + ' [' + syncCredit.stageLabel + ']') : '';
 
 
 
@@ -45727,7 +45810,7 @@ function logTimerSession(){
 
 
 
-    flashSaveBadge(`✅ Logged ${hoursDecimal} hrs across midnight (${segments.map(s => s.hours + 'h on ' + s.date).join(' & ')}) for ${sub}${topicNote}!`);
+    flashSaveBadge(`✅ Logged ${hoursDecimal} hrs across midnight (${segments.map(s => s.hours + 'h on ' + s.date).join(' & ')}) for ${sub}${topicNote}${syncNote}!`);
 
 
 
@@ -45791,7 +45874,7 @@ function logTimerSession(){
 
 
 
-    flashSaveBadge('✅ Logged ' + hoursDecimal + ' hrs (' + Math.round(secs/60) + ' mins) for ' + sub + topicNote + ' into your study log!');
+    flashSaveBadge('✅ Logged ' + hoursDecimal + ' hrs (' + Math.round(secs/60) + ' mins) for ' + sub + topicNote + syncNote + ' into your study log!');
 
 
 
@@ -83891,7 +83974,11 @@ function getMonthsTillExam(){
 
 
 
-  return months;
+  const savedMonths = (STATE.plannerTargets && STATE.plannerTargets.monthly)
+    ? Object.keys(STATE.plannerTargets.monthly).filter(k => /^\d{4}-\d{2}$/.test(k) && Array.isArray(STATE.plannerTargets.monthly[k]) && STATE.plannerTargets.monthly[k].length > 0)
+    : [];
+  const pastMonths = savedMonths.filter(k => !months.includes(k)).sort();
+  return [...pastMonths, ...months];
 
 
 
@@ -98836,1861 +98923,86 @@ function openScheduleSubGoalModal(subGoal, milestone){
 
 
 async function rolloverUnfinishedSubGoalsToNextMonth(currentMonthStr){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   const allMonths = getMonthsTillExam();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   const curIdx = allMonths.indexOf(currentMonthStr);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   if(curIdx === -1 || curIdx >= allMonths.length - 1){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     flashSaveBadge('No subsequent month found in your exam timeline.');
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     return;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   const nextMonthStr = allMonths[curIdx + 1];
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   if(!STATE.plannerTargets.monthly[currentMonthStr] || !STATE.plannerTargets.monthly[currentMonthStr].length){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     flashSaveBadge('No milestones found in current month.');
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     return;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   if(!STATE.plannerTargets.monthly[nextMonthStr]){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     STATE.plannerTargets.monthly[nextMonthStr] = [];
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  let totalPending = 0;
   let movedCount = 0;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  let skippedExistingCount = 0;
+  const normTitle = (str) => String(str || '').trim().toLowerCase();
 
   STATE.plannerTargets.monthly[currentMonthStr].forEach(m => {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     const subGoals = Array.isArray(m.subGoals) ? m.subGoals : [];
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     const pendingSubGoals = subGoals.filter(s => !s.done);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     if(pendingSubGoals.length > 0){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      // Find or create milestone in next month
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      let targetMilestone = STATE.plannerTargets.monthly[nextMonthStr].find(nm => nm.subject === m.subject && nm.stage === m.stage);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+      totalPending += pendingSubGoals.length;
+      const mTitle = normTitle(m.text);
+      // Match next month's milestone by subject + stage + milestone title so distinct series stay separate cards
+      let targetMilestone = STATE.plannerTargets.monthly[nextMonthStr].find(nm =>
+        nm.subject === m.subject &&
+        (nm.stage || '') === (m.stage || '') &&
+        normTitle(nm.text) === mTitle
+      );
       if(!targetMilestone){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         targetMilestone = {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
           id: 'monthly_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
           subject: m.subject,
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
           stage: m.stage,
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
           text: m.text,
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
           done: false,
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
           doneAt: null,
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+          updatedAt: Date.now(),
           subGoals: []
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         STATE.plannerTargets.monthly[nextMonthStr].push(targetMilestone);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
       }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
       if(!Array.isArray(targetMilestone.subGoals)) targetMilestone.subGoals = [];
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
       pendingSubGoals.forEach(ps => {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        if(!targetMilestone.subGoals.some(x => x.text === ps.text)){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-          targetMilestone.subGoals.push({ ...ps, id: 'sub_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6), scheduledDate: null });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+        const psNorm = normTitle(ps.text);
+        if(!targetMilestone.subGoals.some(x => normTitle(x.text) === psNorm)){
+          targetMilestone.subGoals.push({
+            ...ps,
+            id: 'sub_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+            scheduledDate: null,
+            updatedAt: Date.now()
+          });
           movedCount++;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+        } else {
+          skippedExistingCount++;
         }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
       });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   });
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  const [ny, nm] = nextMonthStr.split('-').map(Number);
+  const nLabel = new Date(ny, nm - 1, 1).toLocaleDateString('en-IN', { month:'long' });
 
   if(movedCount > 0){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     await savePlannerTargets();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    const [ny, nm] = nextMonthStr.split('-').map(Number);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    const nLabel = new Date(ny, nm - 1, 1).toLocaleDateString('en-IN', { month:'long' });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    flashSaveBadge(`⏩ Moved ${movedCount} pending sub-goal(s) into ${nLabel}'s sprint!`);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    const skipNote = skippedExistingCount > 0 ? ` (${skippedExistingCount} already there)` : '';
+    flashSaveBadge(`⏩ Moved ${movedCount} pending sub-goal(s) into ${nLabel}'s sprint!${skipNote}`);
     PLANNER_ACTIVE_MONTH = nextMonthStr;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     render();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  } else if(totalPending > 0){
+    flashSaveBadge(`⏩ All ${totalPending} pending sub-goal(s) are already in ${nLabel}'s sprint!`);
   } else {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     flashSaveBadge('All sub-goals in this month are already completed! Nothing to roll over.');
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }
 
 
@@ -212872,133 +211184,10 @@ function renderWatchStudio(){
 
 
     oninput: (e) => {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
       STUDY_TIMER.targetTopic = e.target.value;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
       e.target.style.borderColor = e.target.value.trim() ? 'var(--teal)' : 'var(--line-strong)';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
       saveTimerState();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+      if(typeof updateWatchChapterSyncHint === 'function') updateWatchChapterSyncHint();
     }
 
 
@@ -213831,6 +212020,99 @@ function renderWatchStudio(){
 
 
 
+    (function(){
+      const subChs = (STATE.subjects && STATE.subjects[currentSub]) || [];
+      const subStages = (typeof getSubjectStages === 'function') ? getSubjectStages(currentSub) : ALL_STAGES;
+      const syncEnabled = STUDY_TIMER.syncChapterEnabled !== false;
+
+      const syncChk = el('input', {
+        type: 'checkbox',
+        checked: syncEnabled,
+        style: 'width:15px; height:15px; accent-color:var(--teal); cursor:pointer; flex-shrink:0;',
+        onchange: (e) => {
+          STUDY_TIMER.syncChapterEnabled = !!e.target.checked;
+          saveTimerState();
+          refreshSyncHint();
+        }
+      });
+
+      const matchedFromTopic = resolveSubjectChapter(currentSub, STUDY_TIMER.targetTopic || '');
+      const effectiveChName = STUDY_TIMER.syncChapterName || (matchedFromTopic ? matchedFromTopic.name : '');
+      const chSel = el('select', {
+        id: 'watch-sync-chapter-select',
+        style: 'padding:3px 7px; font-size:11.5px; border:1px solid var(--line-strong); border-radius:3px; background:var(--paper); color:var(--ink); max-width:220px;',
+        onchange: (e) => {
+          STUDY_TIMER.syncChapterName = e.target.value;
+          saveTimerState();
+          refreshSyncHint();
+        }
+      }, [
+        el('option', {value:''}, matchedFromTopic ? ('Auto: ' + matchedFromTopic.name) : '— Auto-match Chapter —'),
+        ...subChs.map(c => {
+          const o = el('option', {value: c.name}, c.name);
+          if(STUDY_TIMER.syncChapterName === c.name) o.selected = true;
+          return o;
+        })
+      ]);
+
+      const inferredSt = inferStageKeyFromTopic(currentSub, STUDY_TIMER.targetTopic || '');
+      const effectiveSt = STUDY_TIMER.syncStage || inferredSt || ((subStages[0] && subStages[0].key) || 'fs');
+      const stSel = el('select', {
+        id: 'watch-sync-stage-select',
+        style: 'padding:3px 7px; font-size:11.5px; border:1px solid var(--line-strong); border-radius:3px; background:var(--paper); color:var(--ink); font-weight:600;',
+        onchange: (e) => {
+          STUDY_TIMER.syncStage = e.target.value;
+          saveTimerState();
+          refreshSyncHint();
+        }
+      }, subStages.map(st => {
+        const o = el('option', {value: st.key}, st.shortLabel || st.label);
+        if(effectiveSt === st.key) o.selected = true;
+        return o;
+      }));
+
+      const hintEl = el('span', {
+        id: 'watch-chapter-sync-hint',
+        style: 'font-size:11px; color:var(--ink-soft);'
+      });
+
+      function refreshSyncHint(){
+        const curTopic = STUDY_TIMER.targetTopic || '';
+        const autoMatch = resolveSubjectChapter(currentSub, curTopic);
+        const autoOpt = chSel.options && chSel.options[0];
+        if(autoOpt) autoOpt.textContent = autoMatch ? ('Auto: ' + autoMatch.name) : '— Auto-match Chapter —';
+        const resolved = resolveSubjectChapter(currentSub, STUDY_TIMER.syncChapterName || curTopic);
+        const stKey = STUDY_TIMER.syncStage || inferStageKeyFromTopic(currentSub, curTopic) || ((subStages[0] && subStages[0].key) || 'fs');
+        const stObj = subStages.find(x => x.key === stKey);
+        const stLbl = (stObj && (stObj.shortLabel || stObj.label)) || stKey.toUpperCase();
+        chSel.disabled = !syncChk.checked;
+        stSel.disabled = !syncChk.checked;
+        if(!syncChk.checked){
+          hintEl.textContent = 'Study Log only';
+          hintEl.style.color = 'var(--ink-soft)';
+        } else if(resolved){
+          hintEl.textContent = '✓ Credits ' + resolved.name + ' [' + stLbl + ']';
+          hintEl.style.color = 'var(--teal)';
+        } else {
+          hintEl.textContent = 'Pick chapter or tag one above to auto-credit';
+          hintEl.style.color = 'var(--ink-soft)';
+        }
+      }
+      window.updateWatchChapterSyncHint = refreshSyncHint;
+      refreshSyncHint();
+
+      return el('div', {
+        id: 'watch-chapter-sync-row',
+        style: 'display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px; padding:6px 9px; border:1px dashed var(--line-strong); border-radius:4px; background:var(--paper);'
+      }, [
+        el('label', {style:'display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; color:var(--ink); cursor:pointer;'}, [
+          syncChk, 'Sync to Chapter Tracker'
+        ]),
+        chSel,
+        stSel,
+        hintEl
+      ]);
+    })(),
     el('div', {id:'timer-clock-display', class:'timer-clock'}, formatTimerClock()),
 
 
@@ -218069,7 +216351,53 @@ function pageLog(){
       ['medium', '🟡 Moderate'],
       ['low', '🔴 Low Focus']
     ].forEach(([v, l]) => focusI.appendChild(el('option', {value:v}, l)));
-    const topicI = el('input', {type:'text', placeholder:'Chapter / topic covered'});
+    const topicI = el('input', {type:'text', list:'manual-chapter-suggestions', placeholder:'Chapter / topic covered'});
+    const chDatalist = el('datalist', {id:'manual-chapter-suggestions'});
+    const manSyncChk = el('input', {type:'checkbox', checked:false, style:'width:15px; height:15px; accent-color:var(--teal); cursor:pointer;'});
+    const manChSel = el('select', {style:'max-width:220px;'});
+    const manStSel = el('select', {});
+
+    function refreshManualChapterSyncOptions(autoFromTopic){
+      const sKey = subjI.value;
+      const chs = (STATE.subjects && STATE.subjects[sKey]) || [];
+      const stages = (typeof getSubjectStages === 'function') ? getSubjectStages(sKey) : ALL_STAGES;
+      const prevCh = manChSel.value;
+      const prevSt = manStSel.value;
+
+      chDatalist.innerHTML = '';
+      chs.forEach(c => chDatalist.appendChild(el('option', {value: c.name})));
+
+      manChSel.innerHTML = '';
+      manChSel.appendChild(el('option', {value:''}, '— None (Study Log Only) —'));
+      chs.forEach(c => {
+        const o = el('option', {value: c.name}, c.name);
+        if(!autoFromTopic && prevCh === c.name) o.selected = true;
+        manChSel.appendChild(o);
+      });
+
+      manStSel.innerHTML = '';
+      stages.forEach(st => {
+        const o = el('option', {value: st.key}, st.shortLabel || st.label);
+        if(prevSt === st.key) o.selected = true;
+        manStSel.appendChild(o);
+      });
+
+      if(autoFromTopic){
+        const matched = resolveSubjectChapter(sKey, topicI.value);
+        if(matched){
+          manChSel.value = matched.name;
+          manSyncChk.checked = true;
+        }
+        const infSt = inferStageKeyFromTopic(sKey, topicI.value);
+        if(infSt) manStSel.value = infSt;
+      }
+    }
+    refreshManualChapterSyncOptions(false);
+    subjI.addEventListener('change', ()=>refreshManualChapterSyncOptions(true));
+    topicI.addEventListener('input', ()=>refreshManualChapterSyncOptions(true));
+    manChSel.addEventListener('change', ()=>{
+      if(manChSel.value) manSyncChk.checked = true;
+    });
     const remarksI = el('input', {type:'text', placeholder:'Remarks (optional)'});
 
     const addBtn = el('button', {class:'btn'}, '✓ Save Entry');
@@ -218120,9 +216448,15 @@ function pageLog(){
       });
       sortStudyLog(STATE.log);
       saveLog();
+      let manSyncCredit = null;
+      if(manSyncChk.checked){
+        const targetCh = manChSel.value || topicI.value;
+        manSyncCredit = creditChapterStageTime(subjI.value, targetCh, manStSel.value, hrsVal);
+      }
       hoursI.value = ''; topicI.value = ''; remarksI.value = '';
       studyLogShowManual = false;
-      flashSaveBadge('✅ Added ' + subjI.value + ' entry to Study Log');
+      const manSyncNote = manSyncCredit ? (' · ⏱ +' + manSyncCredit.added + 'h → ' + manSyncCredit.chapterName + ' [' + manSyncCredit.stageLabel + ']') : '';
+      flashSaveBadge('✅ Added ' + subjI.value + ' entry to Study Log' + manSyncNote);
       render();
     });
 
@@ -218135,7 +216469,17 @@ function pageLog(){
     formGrid.appendChild(el('div', {}, [el('label',{},'Remarks'), remarksI]));
     formGrid.appendChild(el('div', {style:'display:flex; align-items:flex-end;'}, [addBtn]));
 
+    formCard.appendChild(chDatalist);
     formCard.appendChild(formGrid);
+    formCard.appendChild(el('div', {
+      style:'margin-top:10px; padding:8px 10px; border:1px dashed var(--line-strong); border-radius:4px; background:var(--paper); display:flex; align-items:center; flex-wrap:wrap; gap:8px;'
+    }, [
+      el('label', {style:'display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;'}, [
+        manSyncChk, 'Credit hours to Chapter Time Tracker:'
+      ]),
+      manChSel,
+      manStSel
+    ]));
     wrap.appendChild(formCard);
   }
 
