@@ -9138,6 +9138,66 @@
   @media print{
     .vb-no-print{display:none !important;}
   }
+
+  /* ---------- Redesigned Manual Study Log Card ---------- */
+  .manual-log-card{
+    padding:18px 20px; margin-bottom:18px;
+    border:1px solid var(--line-strong); border-left:4px solid var(--teal);
+    border-radius:6px; background:var(--paper-raised);
+    display:flex; flex-direction:column; gap:14px;
+  }
+  .manual-log-head{
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:10px; padding-bottom:10px; border-bottom:1px solid var(--line);
+  }
+  .manual-log-title{font-weight:700; font-size:14.5px; color:var(--ink-strong); display:flex; align-items:center; gap:8px;}
+  .manual-log-quick-hrs{display:flex; align-items:center; gap:5px; flex-wrap:wrap;}
+  .manual-log-chip{
+    appearance:none; border:1px solid var(--line-strong); background:var(--paper);
+    color:var(--ink-soft); font-size:11px; font-weight:600; font-family:"IBM Plex Mono",monospace;
+    padding:3px 9px; border-radius:14px; cursor:pointer; transition:all .12s;
+  }
+  .manual-log-chip:hover, .manual-log-chip.active{
+    border-color:var(--teal); color:var(--teal); background:rgba(46,111,98,0.1);
+  }
+  .manual-log-goal-box{
+    padding:10px 12px; border:1px solid var(--line); border-radius:5px;
+    background:var(--paper); display:flex; flex-direction:column; gap:5px;
+  }
+  .manual-log-field label, .manual-log-goal-box label{
+    display:block; font-size:11px; font-weight:700; text-transform:uppercase;
+    letter-spacing:0.03em; color:var(--ink-soft); margin-bottom:4px;
+  }
+  .manual-log-field input, .manual-log-field select, .manual-log-goal-box select{
+    width:100%; box-sizing:border-box; padding:8px 10px;
+    border:1px solid var(--line-strong); border-radius:4px;
+    background:var(--paper); color:var(--ink); font-size:13px; font-family:inherit;
+  }
+  .manual-log-goal-box select{background:var(--paper-raised);}
+  .manual-log-field input:focus, .manual-log-field select:focus, .manual-log-goal-box select:focus{
+    outline:none; border-color:var(--teal);
+  }
+  .manual-log-row-4{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px;}
+  .manual-log-row-3{display:grid; grid-template-columns:2fr 2fr 1.2fr; gap:12px;}
+  .manual-log-sync-bar{
+    padding:9px 12px; border:1px dashed var(--line-strong); border-radius:5px;
+    background:var(--paper); display:flex; align-items:center; flex-wrap:wrap; gap:8px;
+  }
+  .manual-log-foot{
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:10px; padding-top:10px; border-top:1px solid var(--line);
+  }
+  @media (max-width: 860px){
+    .manual-log-row-4{grid-template-columns:repeat(2, minmax(0, 1fr));}
+    .manual-log-row-3{grid-template-columns:1fr 1fr;}
+    .manual-log-row-3 > :first-child{grid-column:1 / -1;}
+  }
+  @media (max-width: 640px){
+    .manual-log-card{padding:14px;}
+    .manual-log-row-4, .manual-log-row-3{grid-template-columns:1fr;}
+    .manual-log-card input:not([type=checkbox]), .manual-log-card select{font-size:16px !important;}
+    .manual-log-foot .btn{min-height:40px; flex:1 1 auto; justify-content:center;}
+  }
 </style>
 
 
@@ -216330,20 +216390,18 @@ function pageLog(){
 
   // 3. Collapsible Manual Entry Drawer (Opened on Demand via "+ Log Session Manually")
   if(studyLogShowManual){
-    const formCard = el('div', {class:'card no-print', style:'padding:14px 16px; margin-bottom:16px; border-left:4px solid var(--teal);'});
-    formCard.appendChild(el('div', {style:'font-weight:700; font-size:13.5px; margin-bottom:10px; color:var(--ink-strong);'}, '✍️ Log a Study Session Manually'));
+    const formCard = el('div', {class:'card manual-log-card no-print'});
 
-    const formGrid = el('div', {class:'log-form', style:'margin-bottom:0; box-shadow:none; border:none; padding:0; background:transparent;'});
     const dateI = el('input', {type:'date', value:todayStr});
     const nowTime = new Date();
     const defaultStartTime = String(nowTime.getHours()).padStart(2,'0') + ':' + String(nowTime.getMinutes()).padStart(2,'0');
     const timeI = el('input', {type:'time', value:defaultStartTime, title:'Session start time (optional)'});
     const subjI = el('select', {});
-    activeSubs.forEach(s => subjI.appendChild(el('option', {value:s}, s)));
+    activeSubs.forEach(s => subjI.appendChild(el('option', {value:s}, s + (SUBJECT_FULL_NAMES[s] ? ' — ' + SUBJECT_FULL_NAMES[s] : ''))));
     if(inactiveSubs.length){
       inactiveSubs.forEach(s => subjI.appendChild(el('option', {value:s}, s + ' (Cleared/Exempt)')));
     }
-    const hoursI = el('input', {type:'number', min:'0.1', step:'0.25', placeholder:'e.g. 2.5'});
+    const hoursI = el('input', {type:'number', min:'0.1', step:'0.25', placeholder:'e.g. 2.0'});
     const focusI = el('select', {});
     [
       ['auto', 'Auto-Detect Focus'],
@@ -216351,11 +216409,123 @@ function pageLog(){
       ['medium', '🟡 Moderate'],
       ['low', '🔴 Low Focus']
     ].forEach(([v, l]) => focusI.appendChild(el('option', {value:v}, l)));
+
     const topicI = el('input', {type:'text', list:'manual-chapter-suggestions', placeholder:'Chapter / topic covered'});
+    const remarksI = el('input', {type:'text', placeholder:'Remarks or key takeaway (optional)'});
     const chDatalist = el('datalist', {id:'manual-chapter-suggestions'});
-    const manSyncChk = el('input', {type:'checkbox', checked:false, style:'width:15px; height:15px; accent-color:var(--teal); cursor:pointer;'});
-    const manChSel = el('select', {style:'max-width:220px;'});
-    const manStSel = el('select', {});
+
+    // Goal selector + Chapter Time Tracker sync controls
+    const goalSel = el('select', {id:'manual-goal-select'});
+    let goalOptionMap = new Map();
+    const manSyncChk = el('input', {type:'checkbox', checked:false, style:'width:16px; height:16px; accent-color:var(--teal); cursor:pointer; flex-shrink:0;'});
+    const manChSel = el('select', {style:'flex:1; min-width:170px; max-width:260px; padding:5px 8px; border:1px solid var(--line-strong); border-radius:4px; background:var(--paper-raised); color:var(--ink); font-size:12.5px;'});
+    const manStSel = el('select', {style:'padding:5px 8px; border:1px solid var(--line-strong); border-radius:4px; background:var(--paper-raised); color:var(--ink); font-size:12.5px; font-weight:600;'});
+    const manSyncHint = el('span', {style:'font-size:11.5px; color:var(--ink-soft);'});
+    const footSummary = el('span', {style:'font-size:11.5px; color:var(--ink-soft);'});
+
+    function refreshGoalSelector(){
+      const prevVal = goalSel.value;
+      goalSel.innerHTML = '';
+      goalOptionMap = new Map();
+
+      const selDate = dateI.value || todayStr;
+      const selMonth = selDate.substring(0, 7);
+      const pt = STATE.plannerTargets || {};
+      const dailyList = ((pt.daily && pt.daily[selDate]) || []).filter(t => t && t.text && !t.done && !t.rolledOver);
+      const monthlyList = (pt.monthly && pt.monthly[selMonth]) || [];
+
+      const placeholderOpt = el('option', {value:''}, '— Optional: Pick a Pending Hitlist Goal or Monthly Sub-Goal —');
+      goalSel.appendChild(placeholderOpt);
+
+      if(dailyList.length){
+        const grpDaily = el('optgroup', {label: '📌 Pending Daily Hit List (' + selDate + ')'});
+        dailyList.forEach((t, idx) => {
+          const val = 'daily:' + (t.id || idx);
+          const tagStr = '[' + (t.subject || 'General') + (t.stage ? ' · ' + t.stage : '') + '] ';
+          const mNote = t.monthlyTargetText ? (' (Target: ' + t.monthlyTargetText + ')') : '';
+          grpDaily.appendChild(el('option', {value: val}, '○ ' + tagStr + t.text + mNote));
+          goalOptionMap.set(val, {
+            kind: 'daily',
+            subject: t.subject || '',
+            stage: t.stage || '',
+            text: t.text || '',
+            chapterName: t.chapterName || '',
+            milestoneText: t.monthlyTargetText || ''
+          });
+        });
+        goalSel.appendChild(grpDaily);
+      }
+
+      if(monthlyList.length){
+        const grpMonth = el('optgroup', {label: '📅 Pending Monthly Sub-Goals & Milestones (' + selMonth + ')'});
+        let addedMonthOpts = 0;
+        monthlyList.forEach((m, mi) => {
+          if(!m) return;
+          const subs = Array.isArray(m.subGoals) ? m.subGoals : [];
+          if(subs.length){
+            subs.filter(sg => sg && sg.text && !sg.done).forEach((sg, si) => {
+              const val = 'sub:' + (sg.id || (mi + '_' + si));
+              const stg = sg.stage || m.stage || '';
+              const stTag = '[' + (m.subject || 'General') + (stg ? ' · ' + stg : '') + '] ';
+              grpMonth.appendChild(el('option', {value: val}, '○ ' + stTag + sg.text + ' — ' + (m.text || '')));
+              goalOptionMap.set(val, {
+                kind: 'subgoal',
+                subject: m.subject || '',
+                stage: stg,
+                text: sg.text || '',
+                chapterName: sg.chapterName || '',
+                milestoneText: m.text || ''
+              });
+              addedMonthOpts++;
+            });
+          } else if(m.text && !m.done){
+            const val = 'ms:' + (m.id || mi);
+            const stTag = '[' + (m.subject || 'General') + (m.stage ? ' · ' + m.stage : '') + '] ';
+            grpMonth.appendChild(el('option', {value: val}, '○ ' + stTag + m.text));
+            goalOptionMap.set(val, {
+              kind: 'milestone',
+              subject: m.subject || '',
+              stage: m.stage || '',
+              text: m.text || '',
+              chapterName: '',
+              milestoneText: m.text || ''
+            });
+            addedMonthOpts++;
+          }
+        });
+        if(addedMonthOpts > 0) goalSel.appendChild(grpMonth);
+      }
+
+      if(goalOptionMap.size === 0){
+        placeholderOpt.textContent = '— No pending goals found for ' + selDate + ' / ' + selMonth + ' —';
+      }
+
+      if(prevVal && goalOptionMap.has(prevVal)) goalSel.value = prevVal;
+    }
+
+    function refreshManualSyncHint(){
+      const sKey = subjI.value;
+      const stages = (typeof getSubjectStages === 'function') ? getSubjectStages(sKey) : ALL_STAGES;
+      const targetChName = manChSel.value || '';
+      const resolved = targetChName ? resolveSubjectChapter(sKey, targetChName) : resolveSubjectChapter(sKey, topicI.value);
+      const stObj = stages.find(x => x.key === manStSel.value);
+      const stLbl = (stObj && (stObj.shortLabel || stObj.label)) || (manStSel.value || 'fs').toUpperCase();
+      manChSel.disabled = !manSyncChk.checked;
+      manStSel.disabled = !manSyncChk.checked;
+      if(!manSyncChk.checked){
+        manSyncHint.textContent = 'Study Log + Planner Goal only';
+        manSyncHint.style.color = 'var(--ink-soft)';
+        footSummary.textContent = goalSel.value ? '🎯 Linked goal hours will update automatically' : 'Logs directly to Daily Study Log';
+      } else if(resolved){
+        manSyncHint.textContent = '✓ Will credit ' + resolved.name + ' [' + stLbl + ']';
+        manSyncHint.style.color = 'var(--teal)';
+        footSummary.textContent = '✓ Updates Study Log' + (goalSel.value ? ', Planner Goal' : '') + ' & Chapter Tracker';
+      } else {
+        manSyncHint.textContent = 'Pick a chapter above to credit Chapter Time Tracker';
+        manSyncHint.style.color = 'var(--ink-soft)';
+        footSummary.textContent = 'Logs directly to Daily Study Log';
+      }
+    }
 
     function refreshManualChapterSyncOptions(autoFromTopic){
       const sKey = subjI.value;
@@ -216391,16 +216561,105 @@ function pageLog(){
         const infSt = inferStageKeyFromTopic(sKey, topicI.value);
         if(infSt) manStSel.value = infSt;
       }
+      refreshManualSyncHint();
     }
-    refreshManualChapterSyncOptions(false);
+
+    goalSel.addEventListener('change', () => {
+      const g = goalOptionMap.get(goalSel.value);
+      if(!g){
+        refreshManualSyncHint();
+        return;
+      }
+      if(g.subject && SUBJECT_ORDER.includes(g.subject)){
+        subjI.value = g.subject;
+      }
+      const primaryName = g.chapterName || g.text;
+      const stageTag = g.stage ? (' [' + g.stage + ']') : '';
+      const msTag = g.milestoneText ? (' (Target: ' + g.milestoneText + ')') : '';
+      topicI.value = primaryName + stageTag + msTag;
+      if(!remarksI.value.trim()){
+        remarksI.value = (g.chapterName && g.text && g.text !== g.chapterName)
+          ? ('Goal: ' + g.text)
+          : 'Logged manually · Planner Goal';
+      }
+      refreshManualChapterSyncOptions(true);
+    });
+
+    dateI.addEventListener('change', refreshGoalSelector);
     subjI.addEventListener('change', ()=>refreshManualChapterSyncOptions(true));
     topicI.addEventListener('input', ()=>refreshManualChapterSyncOptions(true));
+    manSyncChk.addEventListener('change', refreshManualSyncHint);
     manChSel.addEventListener('change', ()=>{
       if(manChSel.value) manSyncChk.checked = true;
+      refreshManualSyncHint();
     });
-    const remarksI = el('input', {type:'text', placeholder:'Remarks (optional)'});
+    manStSel.addEventListener('change', refreshManualSyncHint);
 
-    const addBtn = el('button', {class:'btn'}, '✓ Save Entry');
+    refreshGoalSelector();
+    refreshManualChapterSyncOptions(false);
+
+    // Header + Quick Hour Chips
+    const chipRow = el('div', {class:'manual-log-quick-hrs'});
+    const chips = [0.5, 1, 1.5, 2, 3, 4];
+    const chipEls = [];
+    chips.forEach(val => {
+      const btn = el('button', {
+        type:'button',
+        class:'manual-log-chip',
+        onclick:()=>{
+          hoursI.value = String(val);
+          chipEls.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+        }
+      }, val + 'h');
+      chipEls.push(btn);
+      chipRow.appendChild(btn);
+    });
+    hoursI.addEventListener('input', ()=>{
+      const cur = parseFloat(hoursI.value);
+      chipEls.forEach((b, idx) => {
+        if(cur === chips[idx]) b.classList.add('active');
+        else b.classList.remove('active');
+      });
+    });
+
+    formCard.appendChild(el('div', {class:'manual-log-head'}, [
+      el('div', {class:'manual-log-title'}, ['✍️ Log a Study Session Manually']),
+      el('div', {style:'display:flex; align-items:center; gap:6px; flex-wrap:wrap;'}, [
+        el('span', {style:'font-size:11px; color:var(--ink-soft); font-weight:600;'}, 'Quick Hrs:'),
+        chipRow
+      ])
+    ]));
+
+    formCard.appendChild(el('div', {class:'manual-log-goal-box'}, [
+      el('label', {}, '🎯 Link to Planner Goal / Hitlist Target (Optional)'),
+      goalSel
+    ]));
+
+    formCard.appendChild(el('div', {class:'manual-log-row-4'}, [
+      el('div', {class:'manual-log-field'}, [el('label', {}, 'Date'), dateI]),
+      el('div', {class:'manual-log-field'}, [el('label', {}, 'Start Time'), timeI]),
+      el('div', {class:'manual-log-field'}, [el('label', {}, 'Subject'), subjI]),
+      el('div', {class:'manual-log-field'}, [el('label', {}, 'Duration (Hours)'), hoursI])
+    ]));
+
+    formCard.appendChild(chDatalist);
+    formCard.appendChild(el('div', {class:'manual-log-row-3'}, [
+      el('div', {class:'manual-log-field'}, [el('label', {}, 'Topic / Chapter'), topicI]),
+      el('div', {class:'manual-log-field'}, [el('label', {}, 'Remarks (Optional)'), remarksI]),
+      el('div', {class:'manual-log-field'}, [el('label', {}, 'Focus Quality'), focusI])
+    ]));
+
+    formCard.appendChild(el('div', {class:'manual-log-sync-bar'}, [
+      el('label', {style:'display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--ink); cursor:pointer;'}, [
+        manSyncChk, 'Credit to Chapter Time Tracker:'
+      ]),
+      manChSel,
+      manStSel,
+      manSyncHint
+    ]));
+
+    const addBtn = el('button', {type:'button', class:'btn'}, '✓ Save Study Entry');
     addBtn.addEventListener('click', ()=>{
       if(!dateI.value || !hoursI.value){
         flashSaveBadge('⚠️ Please fill both date and hours.');
@@ -216460,26 +216719,18 @@ function pageLog(){
       render();
     });
 
-    formGrid.appendChild(el('div', {}, [el('label',{},'Date'), dateI]));
-    formGrid.appendChild(el('div', {}, [el('label',{},'Start Time'), timeI]));
-    formGrid.appendChild(el('div', {}, [el('label',{},'Subject'), subjI]));
-    formGrid.appendChild(el('div', {}, [el('label',{},'Hours'), hoursI]));
-    formGrid.appendChild(el('div', {}, [el('label',{},'Focus'), focusI]));
-    formGrid.appendChild(el('div', {}, [el('label',{},'Topic'), topicI]));
-    formGrid.appendChild(el('div', {}, [el('label',{},'Remarks'), remarksI]));
-    formGrid.appendChild(el('div', {style:'display:flex; align-items:flex-end;'}, [addBtn]));
-
-    formCard.appendChild(chDatalist);
-    formCard.appendChild(formGrid);
-    formCard.appendChild(el('div', {
-      style:'margin-top:10px; padding:8px 10px; border:1px dashed var(--line-strong); border-radius:4px; background:var(--paper); display:flex; align-items:center; flex-wrap:wrap; gap:8px;'
-    }, [
-      el('label', {style:'display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;'}, [
-        manSyncChk, 'Credit hours to Chapter Time Tracker:'
-      ]),
-      manChSel,
-      manStSel
+    formCard.appendChild(el('div', {class:'manual-log-foot'}, [
+      footSummary,
+      el('div', {style:'display:flex; gap:8px; align-items:center; flex-wrap:wrap;'}, [
+        el('button', {
+          type:'button',
+          class:'btn ghost-ink btn-sm',
+          onclick:()=>{ studyLogShowManual = false; render(); }
+        }, 'Cancel'),
+        addBtn
+      ])
     ]));
+
     wrap.appendChild(formCard);
   }
 
